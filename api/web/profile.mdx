@@ -1,0 +1,204 @@
+---
+title: "Profile class — Web module reference"
+description: "Reference for the web Profile class: ProfileData fields and methods for posts, followers, followings, stories, highlights, and follow or block social actions."
+---
+
+`Profile` extends `ProfileData` and represents an authenticated view of an Instagram account. In addition to the read-only data fields inherited from `ProfileData`, it exposes methods to paginate through the user's posts, followers, and followings, fetch stories and highlights, and perform social actions such as following, unfollowing, and blocking.
+
+You obtain a `Profile` by calling `Instagram4j.getProfile(username)`.
+
+## ProfileData fields
+
+These fields are set when the `Profile` is constructed and are available for direct read access.
+
+| Field | Type | Description |
+|---|---|---|
+| `username` | `String` | The account's username. |
+| `pk` | `String` | The account's unique numeric identifier. |
+| `name` | `String` | The full display name shown on the profile. |
+| `biography` | `String` | The profile bio text. Empty string if none is set. |
+| `profilePicURL` | `String` | URL of the profile picture. |
+| `isBusinessAccount` | `boolean` | `true` if the account is a business account. |
+| `isPrivate` | `boolean` | `true` if the account is private. |
+| `isVerified` | `boolean` | `true` if the account has a verified badge. |
+| `posts` | `int` | Total number of posts. May be `0` depending on the endpoint used. |
+| `followers` | `int` | Follower count. `-1` if not available from the endpoint. |
+| `followings` | `int` | Following count. `-1` if not available from the endpoint. |
+
+```java
+Profile profile = client.getProfile("natgeo");
+
+System.out.println(profile.username);          // natgeo
+System.out.println(profile.name);              // National Geographic
+System.out.println(profile.followers);         // follower count
+System.out.println(profile.isVerified);        // true
+System.out.println(profile.profilePicURL);     // https://...
+```
+
+---
+
+## Methods
+
+### `getPosts(String cursor)`
+
+Returns a paginator for the user's posts. Each call to `next()` returns a page of up to 12 `Post` objects.
+
+```java
+Profile profile = client.getProfile("natgeo");
+PostPaginator posts = profile.getPosts(null);
+
+while (posts.hasNext()) {
+    List<Post> page = posts.next();
+    for (Post post : page) {
+        System.out.println(post.shortcode + " — " + post.likes + " likes");
+    }
+}
+```
+
+<ParamField path="cursor" type="String">
+  Pagination cursor. Pass `null` to start from the first page.
+</ParamField>
+
+<ResponseField name="returns" type="PostPaginator">
+  An `Iterator<List<Post>>` for paging through the user's posts.
+</ResponseField>
+
+---
+
+### `getFollowers(String cursor)`
+
+Returns a paginator for the user's followers. Each call to `next()` returns up to 50 `Profile` objects.
+
+```java
+ProfilePaginator followers = profile.getFollowers(null);
+
+while (followers.hasNext()) {
+    List<Profile> page = followers.next();
+    for (Profile follower : page) {
+        System.out.println(follower.username);
+    }
+}
+```
+
+<ParamField path="cursor" type="String">
+  Pagination cursor. Pass `null` to start from the first page.
+</ParamField>
+
+<ResponseField name="returns" type="ProfilePaginator">
+  An `Iterator<List<Profile>>` for paging through the user's followers.
+</ResponseField>
+
+---
+
+### `getFollowings(String cursor)`
+
+Returns a paginator for the accounts this user is following. Each call to `next()` returns up to 50 `Profile` objects.
+
+```java
+ProfilePaginator followings = profile.getFollowings(null);
+
+while (followings.hasNext()) {
+    List<Profile> page = followings.next();
+    for (Profile followed : page) {
+        System.out.println(followed.username);
+    }
+}
+```
+
+<ParamField path="cursor" type="String">
+  Pagination cursor. Pass `null` to start from the first page.
+</ParamField>
+
+<ResponseField name="returns" type="ProfilePaginator">
+  An `Iterator<List<Profile>>` for paging through the accounts this user follows.
+</ResponseField>
+
+---
+
+### `getStory()`
+
+Fetches the user's currently active story reels.
+
+```java
+List<Story> stories = profile.getStory();
+if (stories != null) {
+    for (Story story : stories) {
+        System.out.println(story.download_url);
+        System.out.println("Video: " + story.is_video);
+    }
+}
+```
+
+<ResponseField name="returns" type="List&lt;Story&gt;">
+  A list of `Story` objects, or `null` if the user has no active stories.
+</ResponseField>
+
+<Warning>
+  Throws `InstagramException` if the API returns an error.
+</Warning>
+
+---
+
+### `getHighlights()`
+
+Fetches all story highlight reels from the user's profile.
+
+```java
+List<Story> highlights = profile.getHighlights();
+if (highlights != null) {
+    for (Story highlight : highlights) {
+        System.out.println(highlight.storyId + " — " + highlight.download_url);
+    }
+}
+```
+
+<ResponseField name="returns" type="List&lt;Story&gt;">
+  A list of `Story` objects belonging to the user's highlights, or `null` if there are none.
+</ResponseField>
+
+<Warning>
+  Throws `InstagramException` if the API returns an error.
+</Warning>
+
+---
+
+### `follow()`
+
+Sends a follow request (or follows immediately for public accounts) to this user.
+
+```java
+Profile profile = client.getProfile("someuser");
+profile.follow();
+```
+
+<Warning>
+  Throws `InstagramException` if the API returns an error.
+</Warning>
+
+---
+
+### `unfollow()`
+
+Unfollows this user.
+
+```java
+profile.unfollow();
+```
+
+<Warning>
+  Throws `InstagramException` if the API returns an error.
+</Warning>
+
+---
+
+### `block()`
+
+Blocks this user from interacting with the authenticated account.
+
+```java
+profile.block();
+```
+
+<Warning>
+  Throws `InstagramException` if the API returns an error.
+</Warning>

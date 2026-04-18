@@ -1,0 +1,128 @@
+---
+title: "Fetch, like, and comment on Instagram posts"
+description: "Get post objects from URLs, like or dislike posts, leave comments, fetch likers, retrieve comments via paginator, and upload pictures using JxInsta."
+---
+
+JxInsta represents each Instagram post as a `Post` object that bundles both the post data and authenticated actions. Fetch a post from a URL using the `Instagram4j` instance, or retrieve one without login using the static `Post.getPost` method. Both the web and mobile modules support all common post actions.
+
+## Fetching a post by URL
+
+Pass the full post URL to `getPost` on your `Instagram4j` instance.
+
+<Tabs>
+  <Tab title="Web">
+    ```java
+    Post post = insta.getPost("https://www.instagram.com/p/CODE/");
+    ```
+  </Tab>
+  <Tab title="Mobile">
+    ```java
+    Post post = insta.getPost("https://www.instagram.com/p/CODE/");
+    ```
+  </Tab>
+</Tabs>
+
+## Post data fields
+
+`Post` extends `PostData`, which exposes the following public fields:
+
+| Field          | Type            | Description                                                   |
+|----------------|-----------------|---------------------------------------------------------------|
+| `id`           | `String`        | The unique media ID.                                          |
+| `shortcode`    | `String`        | The short code from the post URL.                             |
+| `download_url` | `String[]`      | Array of media URLs. Contains one entry for images and videos, and one entry per slide for carousels. |
+| `caption`      | `String`        | The post caption text.                                        |
+| `likes`        | `int`           | Number of likes.                                              |
+| `comments`     | `int`           | Number of comments.                                           |
+| `mediaType`    | `MEDIA_TYPE`    | The type of media: `IMAGE`, `VIDEO`, or `CAROUSEL`.           |
+
+```java
+System.out.println(post.caption);
+System.out.println(post.likes);
+System.out.println(post.mediaType);
+```
+
+## Post actions
+
+### Like and dislike
+
+```java
+post.like();
+post.dislike();
+```
+
+### Comment
+
+```java
+post.comment("Great photo!");
+```
+
+### Fetch likers
+
+Returns a `List<String>` of usernames who liked the post.
+
+```java
+List<String> likers = post.likers();
+for (String username : likers) {
+    System.out.println(username);
+}
+```
+
+### Fetch comments
+
+Returns a `CommentPaginator` for iterating through comments. See [feed pagination](/guides/feed-pagination) for how to iterate paginators.
+
+```java
+CommentPaginator comments = post.getComments();
+```
+
+## Uploading a picture
+
+Use `postPicture` on the `Instagram4j` instance to upload and post an image. Pass an `InputStream` for the image data, a caption, and a boolean to disable likes and comments.
+
+```java
+try (InputStream is = new FileInputStream("photo.jpg")) {
+    insta.postPicture(is, "My caption", false);
+}
+```
+
+## Media types
+
+The `MEDIA_TYPE` enum describes the type of content in a post:
+
+| Value      | Description                              |
+|------------|------------------------------------------|
+| `IMAGE`    | A single image post.                     |
+| `VIDEO`    | A video post.                            |
+| `CAROUSEL` | A multi-item slideshow post.             |
+
+## Fetching a post without login
+
+Both modules support fetching basic post data without authentication.
+
+<Tabs>
+  <Tab title="Mobile module">
+    The static `Post.getPost(url)` method retrieves a post using a public GraphQL endpoint. Returns a `PostData` instance (no interactive methods).
+
+    ```java
+    import com.instagram4j.mobile.endpoints.post.Post;
+
+    PostData postData = Post.getPost("https://www.instagram.com/p/CODE/");
+    System.out.println(postData.caption);
+    ```
+  </Tab>
+  <Tab title="Web module">
+    Use `PublicAPIs.getPostInfo(url)` to fetch post metadata without a session. Returns a read-only `PostData` instance.
+
+    ```java
+    import com.instagram4j.web.endpoints.PublicAPIs;
+
+    PostData postData = PublicAPIs.getPostInfo("https://www.instagram.com/p/CODE/");
+    System.out.println(postData.caption);
+    ```
+  </Tab>
+</Tabs>
+
+<Tip>
+  Check `post.hasMore` (mobile module) to determine whether additional data is available for a post returned from a paginator.
+</Tip>

@@ -1,0 +1,179 @@
+---
+title: "Post and PostData classes — Web module"
+description: "Reference for the web Post class: PostData fields, interactive methods for liking and commenting, the Comment class, and the MEDIA_TYPE enum."
+---
+
+`PostData` is a read-only data class that holds the fields of an Instagram post. `Post` extends `PostData` and adds interactive methods that require an authenticated session: liking, disliking, commenting, fetching likers, and paginating comments.
+
+You can obtain a `Post` from `Instagram4j.getPost(url)` or from the pages returned by `PostPaginator` and `FeedPaginator`.
+
+## PostData fields
+
+These fields are available on both `PostData` (read-only) and `Post` (interactive) instances.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `String` | The unique numeric identifier (PK) of the post. |
+| `shortcode` | `String` | The shortcode used in the post URL (e.g. `ABC123` in `/p/ABC123/`). |
+| `caption` | `String` | The caption text of the post. May be `null` if no caption was set. |
+| `likes` | `int` | The number of likes on the post. |
+| `comments` | `int` | The number of comments on the post. |
+| `mediaType` | `Post.MEDIA_TYPE` | The media type: `IMAGE`, `VIDEO`, or `CAROUSEL`. |
+| `download_url` | `String[]` | Download URLs for the media. Single-element array for images and videos; one URL per item for carousels. |
+
+```java
+Post post = client.getPost("https://www.instagram.com/p/ABC123/");
+
+System.out.println(post.id);            // numeric post ID
+System.out.println(post.shortcode);     // ABC123
+System.out.println(post.caption);       // caption text
+System.out.println(post.likes);         // like count
+System.out.println(post.mediaType);     // IMAGE, VIDEO, or CAROUSEL
+
+for (String url : post.download_url) {
+    System.out.println(url);            // direct download link
+}
+```
+
+---
+
+## MEDIA_TYPE enum
+
+The `Post.MEDIA_TYPE` enum describes the kind of media in a post.
+
+| Value | Description |
+|---|---|
+| `IMAGE` | A single static image. |
+| `VIDEO` | A single video. |
+| `CAROUSEL` | A multi-item slideshow with two or more images or videos. |
+
+```java
+if (post.mediaType == Post.MEDIA_TYPE.CAROUSEL) {
+    System.out.println("This post has " + post.download_url.length + " items.");
+}
+```
+
+---
+
+## Post methods
+
+### `like()`
+
+Likes this post on behalf of the authenticated user.
+
+```java
+Post post = client.getPost("https://www.instagram.com/p/ABC123/");
+post.like();
+```
+
+<Warning>
+  Throws `InstagramException` if the API returns an error.
+</Warning>
+
+---
+
+### `dislike()`
+
+Removes the authenticated user's like from this post.
+
+```java
+post.dislike();
+```
+
+<Warning>
+  Throws `InstagramException` if the API returns an error.
+</Warning>
+
+---
+
+### `comment(String comment)`
+
+Posts a comment on this post.
+
+```java
+post.comment("Great shot!");
+```
+
+<ParamField path="comment" type="String" required>
+  The text content of the comment to post.
+</ParamField>
+
+<Warning>
+  Throws `InstagramException` if the API returns an error.
+</Warning>
+
+---
+
+### `likers()`
+
+Fetches the usernames of all accounts that have liked this post.
+
+```java
+List<String> likers = post.likers();
+for (String username : likers) {
+    System.out.println(username);
+}
+```
+
+<ResponseField name="returns" type="List&lt;String&gt;">
+  A list of usernames who liked the post.
+</ResponseField>
+
+<Warning>
+  Throws `InstagramException` if the API returns an error.
+</Warning>
+
+---
+
+### `getComments()`
+
+Returns a `CommentPaginator` for iterating through the comments on this post. Each call to `next()` returns a page of `Comment` objects.
+
+```java
+CommentPaginator paginator = post.getComments();
+
+while (paginator.hasNext()) {
+    List<Comment> page = paginator.next();
+    for (Comment c : page) {
+        System.out.println(c.username + ": " + c.text);
+        System.out.println("Likes: " + c.likes);
+    }
+}
+```
+
+<ResponseField name="returns" type="CommentPaginator">
+  An `Iterator<List<Comment>>` for paging through the post's comments.
+</ResponseField>
+
+---
+
+## Comment fields
+
+Each `Comment` returned by `getComments()` has the following fields:
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `String` | Unique identifier (PK) of the comment. |
+| `mediaId` | `String` | ID of the post this comment belongs to. |
+| `text` | `String` | The comment text. |
+| `username` | `String` | Username of the comment author. |
+| `likes` | `int` | Number of likes on this comment. |
+| `timestamp` | `long` | Unix timestamp (seconds) when the comment was created. |
+
+### Comment actions
+
+Each `Comment` also supports three interactive methods.
+
+```java
+CommentPaginator paginator = post.getComments();
+List<Comment> firstPage = paginator.next();
+Comment comment = firstPage.get(0);
+
+comment.like();           // like the comment
+comment.dislike();        // remove your like
+comment.reply("Agreed!"); // reply to the comment
+```
+
+<Warning>
+  `like()`, `dislike()`, and `reply()` each throw `InstagramException` on API errors.
+</Warning>

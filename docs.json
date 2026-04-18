@@ -1,122 +1,97 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "JxInsta (instagram4j)",
+  "theme": "luma",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#95414b",
+    "light": "#e0c48c",
+    "dark": "#bc9cb4"
   },
-  "favicon": "/favicon.svg",
+  "favicon": "https://media.brand.dev/c1c03fc9-d92f-426b-bebd-9a9264d45665.png",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/instagram4j/instagram4j"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/instagram4j/instagram4j"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "installation",
+              "quickstart"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Authentication",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "authentication/login",
+              "authentication/session-management",
+              "authentication/two-factor"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Core Features",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "guides/profiles",
+              "guides/posts",
+              "guides/stories-highlights",
+              "guides/direct-messages",
+              "guides/feed-pagination"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Advanced",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "advanced/public-apis",
+              "advanced/rate-limits",
+              "advanced/checkpoints",
+              "advanced/error-handling"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "API Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Web Module",
             "pages": [
-              "api-reference/introduction"
+              "api/web/instagram4j",
+              "api/web/profile",
+              "api/web/post",
+              "api/web/public-apis",
+              "api/web/paginators"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Mobile Module",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "api/mobile/instagram4j",
+              "api/mobile/profile",
+              "api/mobile/post",
+              "api/mobile/direct-messages",
+              "api/mobile/paginators"
+            ]
+          },
+          {
+            "group": "Common",
+            "pages": [
+              "api/common/instagram-exception"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

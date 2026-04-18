@@ -1,0 +1,208 @@
+---
+title: "Instagram4j class — Web module reference"
+description: "Reference for the web Instagram4j class: session and credential constructors, getInstance factory, public fields, and all account-level instance methods."
+---
+
+`Instagram4j` is the main entry point for the web module. It authenticates a session (either by logging in with credentials or by reusing an existing session) and exposes account-level methods for fetching profiles, feed posts, stories, and search results, as well as posting pictures.
+
+## Constructors
+
+### `Instagram4j(String username, String password)`
+
+Logs into Instagram and initialises a new authenticated instance.
+
+```java
+Instagram4j client = new Instagram4j("your_username", "your_password");
+```
+
+<ParamField path="username" type="String" required>
+  The username of the Instagram account.
+</ParamField>
+
+<ParamField path="password" type="String" required>
+  The password of the Instagram account.
+</ParamField>
+
+<Warning>
+  Throws `IOException` on network errors and `InstagramException` if authentication fails (e.g. wrong password, account locked).
+</Warning>
+
+---
+
+### `Instagram4j.getInstance(String session, String crsf)`
+
+Static factory that creates an `Instagram4j` instance from an existing session cookie and CSRF token, skipping the login request entirely.
+
+```java
+Instagram4j client = Instagram4j.getInstance("sessionid_cookie_value", "csrftoken_value");
+```
+
+<ParamField path="session" type="String" required>
+  The `sessionid` cookie value from a previously authenticated browser or API session.
+</ParamField>
+
+<ParamField path="crsf" type="String" required>
+  The `csrftoken` cookie value associated with the session.
+</ParamField>
+
+<ResponseField name="returns" type="Instagram4j">
+  A fully initialised `Instagram4j` instance ready to call methods.
+</ResponseField>
+
+---
+
+## Public fields
+
+| Field | Type | Description |
+|---|---|---|
+| `username` | `String` | Username of the logged-in account. Only set when using the password constructor. |
+| `password` | `String` | Password of the account. Only available when using the password constructor. |
+| `session` | `String` | The `sessionid` cookie used to authenticate all requests. |
+| `crsf` | `String` | The CSRF token sent with mutating requests. |
+
+---
+
+## Methods
+
+### `getProfile(String username)`
+
+Fetches the profile of any Instagram user by username. Returns a `Profile` object that exposes both data fields and interactive actions (follow, block, get posts, etc.).
+
+```java
+Profile profile = client.getProfile("natgeo");
+System.out.println(profile.name);       // full display name
+System.out.println(profile.followers);  // follower count
+```
+
+<ParamField path="username" type="String" required>
+  The Instagram username of the account to look up.
+</ParamField>
+
+<ResponseField name="returns" type="Profile">
+  A `Profile` instance populated with the user's data.
+</ResponseField>
+
+<Warning>
+  Throws `InstagramException` if the user does not exist or the API returns an error.
+</Warning>
+
+---
+
+### `getFeedPosts(String cursor)`
+
+Returns a `FeedPaginator` for the authenticated user's home feed. Pass `null` on the first call; the paginator tracks the cursor internally for subsequent pages.
+
+```java
+FeedPaginator feed = client.getFeedPosts(null);
+while (feed.hasNext()) {
+    List<Post> page = feed.next();
+    for (Post post : page) {
+        System.out.println(post.shortcode);
+    }
+}
+```
+
+<ParamField path="cursor" type="String">
+  Pagination cursor. Pass `null` to start from the first page.
+</ParamField>
+
+<ResponseField name="returns" type="FeedPaginator">
+  An `Iterator<List<Post>>` for paging through the home feed.
+</ResponseField>
+
+---
+
+### `getFeedStories()`
+
+Fetches the stories visible in the authenticated user's feed tray. Each element of the outer list is an array of stories belonging to a single user.
+
+```java
+List<Story[]> feedStories = client.getFeedStories();
+for (Story[] userStories : feedStories) {
+    for (Story story : userStories) {
+        System.out.println(story.download_url);
+    }
+}
+```
+
+<ResponseField name="returns" type="List&lt;Story[]&gt;">
+  A list of story arrays, one array per user in the feed tray.
+</ResponseField>
+
+<Warning>
+  Throws `InstagramException` if the API returns an error.
+</Warning>
+
+---
+
+### `postPicture(InputStream inputStream, String caption, boolean disableLikenComment)`
+
+Uploads an image and publishes it as a new Instagram post.
+
+```java
+try (InputStream image = new FileInputStream("photo.jpg")) {
+    client.postPicture(image, "A caption for my post", false);
+}
+```
+
+<ParamField path="inputStream" type="InputStream" required>
+  An open `InputStream` of the image data to upload.
+</ParamField>
+
+<ParamField path="caption" type="String" required>
+  The caption text for the post.
+</ParamField>
+
+<ParamField path="disableLikenComment" type="boolean" required>
+  When `true`, likes and comments are disabled on the new post.
+</ParamField>
+
+<Warning>
+  Throws `IOException` on stream or network errors and `InstagramException` on API failures.
+</Warning>
+
+---
+
+### `getPost(String url)`
+
+Fetches a post by its Instagram URL, returning a `Post` object that supports interactive actions such as liking, commenting, and fetching likers.
+
+```java
+Post post = client.getPost("https://www.instagram.com/p/ABC123/");
+post.like();
+```
+
+<ParamField path="url" type="String" required>
+  The full URL of the Instagram post, in the form `https://www.instagram.com/p/CODE/`.
+</ParamField>
+
+<ResponseField name="returns" type="Post">
+  A `Post` instance for the given URL.
+</ResponseField>
+
+<Warning>
+  Throws `InstagramException` if the shortcode cannot be resolved or the API returns an error.
+</Warning>
+
+---
+
+### `search(String username)`
+
+Searches for Instagram users matching a username prefix. Returns a map of username → profile picture URL for each result.
+
+```java
+Map<String, String> results = client.search("nat");
+results.forEach((user, picUrl) -> System.out.println(user + " -> " + picUrl));
+```
+
+<ParamField path="username" type="String" required>
+  The username prefix to search for.
+</ParamField>
+
+<ResponseField name="returns" type="Map&lt;String, String&gt;">
+  A map where each key is a matching username and each value is that user's profile picture URL.
+</ResponseField>
+
+<Warning>
+  Throws `InstagramException` if the API returns an error.
+</Warning>

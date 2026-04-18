@@ -1,0 +1,58 @@
+---
+title: "Handle two-factor authentication in JxInsta"
+description: "JxInsta surfaces two-factor auth errors as InstagramException with reason TWO_FACTOR_REQUIRED. Learn what the exception contains and how to handle it."
+---
+
+JxInsta does not perform two-factor authentication interactively. If the account you are logging into has 2FA enabled, the `Instagram4j` constructor throws an `InstagramException` with reason `TWO_FACTOR_REQUIRED` rather than completing the login. Your code must catch this exception and decide how to proceed.
+
+## Catching the error
+
+Wrap the constructor in a try-catch block and inspect `e.getReason()` to distinguish a 2FA error from other login failures.
+
+```java
+try {
+    Instagram4j insta = new Instagram4j("username", "password");
+} catch (InstagramException e) {
+    if (e.getReason() == InstagramException.Reasons.TWO_FACTOR_REQUIRED) {
+        // Prompt user for 2FA code
+        System.out.println("Two-factor authentication required: " + e.getMessage());
+    }
+}
+```
+
+## What the exception contains
+
+The message returned by `e.getMessage()` contains the raw JSON response from Instagram. When 2FA is required, that response includes a `two_factor_info` object with the identifier needed to submit an OTP to Instagram's verification endpoint. You can parse this JSON to extract the identifier and build your own OTP submission flow.
+
+<Note>
+  JxInsta does not include a built-in method for submitting the OTP code. Once you have caught `TWO_FACTOR_REQUIRED`, your application is responsible for prompting the user, collecting the code, and calling Instagram's verification endpoint directly.
+</Note>
+
+<Tip>
+  The simplest way to avoid 2FA in an automated context is to disable it on the Instagram account used for automation, or to use `Instagram4j.getInstance` with a session that was already authenticated on a device where 2FA was approved.
+</Tip>
+
+## Auth-related exception reasons
+
+The `InstagramException.Reasons` enum includes the following values relevant to authentication:
+
+<AccordionGroup>
+  <Accordion title="TWO_FACTOR_REQUIRED">
+    The account requires two-factor authentication. The exception message contains the raw Instagram JSON response, including `two_factor_info`.
+  </Accordion>
+  <Accordion title="INCORRECT_PASSWORD">
+    The password provided does not match the account.
+  </Accordion>
+  <Accordion title="LOGIN_EXPIRED">
+    The stored session or token is no longer valid. Re-authenticate using the `Instagram4j` constructor to obtain fresh credentials.
+  </Accordion>
+  <Accordion title="CHECKPOINT_REQUIRED">
+    Instagram has flagged the login attempt and requires the user to complete a security challenge (checkpoint). This is typically triggered by suspicious activity such as repeated login attempts.
+  </Accordion>
+  <Accordion title="CSRF_AUTHENTICATION_FAILED">
+    The CSRF token was missing or incorrect. This can occur when restoring a partial or corrupted session.
+  </Accordion>
+  <Accordion title="UNKNOWN_LOGIN_ERROR">
+    Instagram returned an unrecognised error during login. Inspect `e.getMessage()` for the raw response.
+  </Accordion>
+</AccordionGroup>

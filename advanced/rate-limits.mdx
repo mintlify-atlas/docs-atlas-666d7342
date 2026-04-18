@@ -1,0 +1,44 @@
+---
+title: "Stay within Instagram's rate limits"
+description: "Understand Instagram's usage limits and apply best practices in JxInsta to avoid detection, account checkpoints, or permanent bans."
+---
+
+Instagram actively monitors accounts for unusual or automated behavior. Exceeding usage thresholds — even briefly — can trigger a checkpoint challenge or result in a temporary or permanent ban. Understanding the limits and building delays into your code from the start is essential.
+
+## Known limits
+
+The following thresholds are based on observed behavior. Instagram does not publish official limits, so treat these as conservative guidelines.
+
+| Action | Limit |
+|---|---|
+| Likes | ~30 per hour |
+| Follow / unfollow | Add a delay between each action |
+| Login attempts | No more than 3 per 2 minutes |
+| Repeated requests to the same endpoint | At least 5 seconds between calls |
+
+## Best practices
+
+**Add delays between API calls.** A minimum of 5 seconds between requests to the same endpoint is recommended. For follow/unfollow or like actions, longer gaps reduce risk further.
+
+**Randomize delay durations.** Fixed delays are easier for Instagram to detect as automated. Introducing randomness makes the pattern look more human.
+
+**Avoid bulk actions in rapid succession.** Running many follow, unfollow, or like operations back-to-back is one of the most common triggers for automation checkpoints.
+
+**Keep device identifiers stable.** Do not change the device ID, UUID, or user-agent between requests for the same account. Rotating these values can trigger a suspicious login checkpoint.
+
+## Example: adding randomized delays
+
+The example below follows a list of users with a random delay of 5–10 seconds between each action.
+
+```java
+for (String user : usersToFollow) {
+    insta.getProfile(user).follow();
+    Thread.sleep(5000 + (long)(Math.random() * 5000)); // 5-10 second random delay
+}
+```
+
+<Warning>
+Using free or shared proxies significantly increases the risk of IP bans, because those IP addresses are often already flagged by Instagram. If you need to use a proxy, use a quality dedicated proxy from a reputable provider.
+</Warning>
+
+If your account receives a checkpoint despite following these guidelines, see [Understand and resolve Instagram checkpoints](/advanced/checkpoints) for how to identify the type and resolve it.

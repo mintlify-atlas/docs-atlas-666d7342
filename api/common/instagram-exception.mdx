@@ -1,0 +1,145 @@
+---
+title: "InstagramException reference"
+description: "Reference for InstagramException: constructor, getReason(), the static wrap() factory, and all Reasons enum values with HTTP status-code mapping."
+---
+
+`InstagramException` is the checked exception thrown by all JxInsta API methods when a request fails. It extends `java.lang.Exception` and carries a `Reasons` enum value that categorises the failure, making it straightforward to branch on the specific error type without parsing raw messages.
+
+```java catching InstagramException
+try {
+    Profile profile = ig.getProfile("someuser");
+} catch (InstagramException e) {
+    switch (e.getReason()) {
+        case USER_NOT_FOUND:
+            System.out.println("No such user.");
+            break;
+        case PRIVATE_ACCOUNT:
+            System.out.println("That account is private.");
+            break;
+        case RATE_LIMITED:
+            System.out.println("Slow down — rate limit hit.");
+            break;
+        default:
+            throw e; // re-throw unexpected errors
+    }
+}
+```
+
+---
+
+## Constructor
+
+### `InstagramException(String message, Reasons reasons)`
+
+<ParamField path="message" type="String" required>
+  A human-readable detail message describing the error. Passed to `Exception(message)`.
+</ParamField>
+
+<ParamField path="reasons" type="InstagramException.Reasons" required>
+  The categorised reason for the failure. Stored and returned by `getReason()`.
+</ParamField>
+
+---
+
+## Methods
+
+### `getReason()`
+
+Returns the categorised reason for this exception.
+
+**Returns** `InstagramException.Reasons`
+
+```java getReason
+} catch (InstagramException e) {
+    InstagramException.Reasons reason = e.getReason();
+}
+```
+
+---
+
+### `wrap(JSONObject lastJson, int statusCode)` _(static)_
+
+Factory method that maps an Instagram error JSON response and HTTP status code to a fully-populated `InstagramException`. Used internally by the library's HTTP layer; you may also use it when building custom request utilities.
+
+<ParamField path="lastJson" type="JSONObject" required>
+  The JSON body of the failed response. The method inspects `message`, `error_type`, `two_factor_info`, `feedback_message`, and other fields to determine the specific reason.
+</ParamField>
+
+<ParamField path="statusCode" type="int" required>
+  The HTTP status code of the response.
+</ParamField>
+
+**Returns** `InstagramException`
+
+```java wrap
+InstagramException ex = InstagramException.wrap(responseJson, 400);
+throw ex;
+```
+
+---
+
+## HTTP status code mapping
+
+The `wrap()` method applies the following logic to choose a `Reasons` value. Conditions are evaluated top to bottom; the first match wins.
+
+| Status | Condition | Reason |
+|--------|-----------|--------|
+| Any | `message` contains `"Please wait a few minutes"` | `RATE_LIMITED` |
+| `403` | `message` equals `"login_required"` | `LOGIN_EXPIRED` |
+| `403` | (any other 403) | `FORBIDDEN` |
+| `400` | `two_factor_info` present | `TWO_FACTOR_REQUIRED` |
+| `400` | `message` equals `"challenge_required"` | `CHECKPOINT_REQUIRED` |
+| `400` | `message` equals `"feedback_required"` | `FEEDBACK_REQUIRED` |
+| `400` | `error_type` equals `"sentry_block"` | `SENTRY_BLOCK` |
+| `400` | `error_type` equals `"rate_limit_error"` | `RATE_LIMITED` |
+| `400` | `error_type` equals `"bad_password"` | `INCORRECT_PASSWORD` |
+| `400` | `error_type` equals `"two_factor_required"` | `TWO_FACTOR_REQUIRED` |
+| `400` | `message` contains `"VideoTooLongException"` | `VIDEO_TOO_LONG` |
+| `400` | `message` contains `"Not authorized to view user"` | `PRIVATE_ACCOUNT` |
+| `400` | `message` contains `"Invalid target user"` | `INVALID_TARGET_USER` |
+| `400` | `message` contains `"Invalid media_id"` | `INVALID_MEDIA_ID` |
+| `400` | `message` contains `"Media is unavailable"` / `"Media not found"` / `"has been deleted"` | `MEDIA_UNAVAILABLE` |
+| `400` | `message` contains `"unable to fetch followers"` | `USER_NOT_FOUND` |
+| `400` | `message` contains `"The username you entered"` | `PROXY_ADDRESS_BLOCKED` |
+| `400` | Non-empty `error_type` or `message` | `UNKNOWN` |
+| `400` | Empty response body | `BAD_REQUEST` |
+| `429` | — | `THROTTLED` |
+| `404` | — | `NOT_FOUND` |
+| `408` | — | `REQUEST_TIMEOUT` |
+| any other `4xx` | — | `UNKNOWN` |
+
+---
+
+## Reasons enum
+
+Complete listing of all `InstagramException.Reasons` constants.
+
+| Constant | Description |
+|----------|-------------|
+| `UNKNOWN` | An unclassified error occurred. |
+| `UNKNOWN_LOGIN_ERROR` | An unknown error occurred during the login flow. |
+| `INVALID_CREDENTIAL` | Invalid credentials were provided. |
+| `INVALID_LOGIN_TYPE` | Invalid login type used. |
+| `INCORRECT_PASSWORD` | The password is incorrect. |
+| `INCORRECT_USERNAME` | The username is incorrect. |
+| `LOGIN_EXPIRED` | The session has expired and a new login is required. |
+| `CHECKPOINT_REQUIRED` | Instagram requires a security challenge (checkpoint). |
+| `RATE_LIMITED` | Too many requests; Instagram is throttling the account. |
+| `TWO_FACTOR_REQUIRED` | Two-factor authentication must be completed before proceeding. |
+| `CSRF_AUTHENTICATION_FAILED` | CSRF token validation failed. |
+| `IO` | A network I/O error occurred. |
+| `PARSING_FAILED` | The API response could not be parsed as valid JSON. |
+| `FORBIDDEN` | The request is forbidden by Instagram (403, not login-related). |
+| `FEEDBACK_REQUIRED` | Instagram requires user feedback before the action can proceed. |
+| `SENTRY_BLOCK` | The request was blocked by Instagram's Sentry system. |
+| `VIDEO_TOO_LONG` | The uploaded video exceeds Instagram's length limit. |
+| `PRIVATE_ACCOUNT` | The target account is private and the viewer is not authorised to access its content. |
+| `INVALID_TARGET_USER` | The specified target user is invalid. |
+| `INVALID_MEDIA_ID` | The provided media ID is invalid. |
+| `MEDIA_UNAVAILABLE` | The requested media has been deleted or is otherwise unavailable. |
+| `USER_NOT_FOUND` | The specified user does not exist or cannot be found. |
+| `PROXY_ADDRESS_BLOCKED` | The proxy IP address used is blocked by Instagram. |
+| `BAD_REQUEST` | A malformed or otherwise bad request was sent to Instagram. |
+| `THROTTLED` | The request was throttled (HTTP 429). |
+| `NOT_FOUND` | The requested API endpoint or resource does not exist (HTTP 404). |
+| `REQUEST_TIMEOUT` | The request timed out (HTTP 408). |

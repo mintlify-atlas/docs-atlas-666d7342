@@ -1,0 +1,211 @@
+---
+title: "Instagram4j class — Mobile module reference"
+description: "Reference for the mobile Instagram4j class: credential and token constructors, getInstance factory, public fields, and all account-level methods."
+---
+
+`Instagram4j` is the entry point for the mobile module. It manages authentication — either by logging in with credentials or by resuming a session from an existing auth token — and exposes account-level operations such as fetching profiles, browsing the feed, uploading pictures, and reading the direct inbox.
+
+## Constructors
+
+### `Instagram4j(String username, String password)`
+
+Authenticates with Instagram using a username and password. On success the instance is ready to use immediately; the resulting auth token is stored in `token`.
+
+```java constructor
+Instagram4j ig = new Instagram4j("your_username", "your_password");
+```
+
+**Throws**
+
+- `IOException` — if a network error occurs during the login request.
+- `InstagramException` — if authentication fails (wrong password, two-factor required, checkpoint required, etc.). Check `InstagramException.getReason()` for the specific cause.
+
+---
+
+### `Instagram4j.getInstance(String auth)` _(static factory)_
+
+Creates an `Instagram4j` instance from an existing mobile auth token, bypassing the login flow. Use this to restore a session you have previously serialised.
+
+```java getInstance
+String savedToken = "IGT:2:..."; // token stored from a previous session
+Instagram4j ig = Instagram4j.getInstance(savedToken);
+```
+
+<ParamField path="auth" type="String" required>
+  A valid mobile authentication token previously obtained from a successful login. The value is assigned directly to `token`; no network call is made.
+</ParamField>
+
+**Returns** `Instagram4j`
+
+---
+
+## Public fields
+
+<ResponseField name="username" type="String">
+  The username of the logged-in account. Populated by the credential constructor; `null` when the instance is created via `getInstance`.
+</ResponseField>
+
+<ResponseField name="password" type="String">
+  The account password. Populated by the credential constructor only; `null` when the instance is created via `getInstance`.
+</ResponseField>
+
+<ResponseField name="token" type="String">
+  The mobile API authentication token used for all subsequent requests. Set on successful login or passed directly via `getInstance`.
+</ResponseField>
+
+---
+
+## Methods
+
+### `getProfile(String username)`
+
+Fetches the public profile of any Instagram user by username.
+
+<ParamField path="username" type="String" required>
+  The Instagram username to look up.
+</ParamField>
+
+**Returns** `Profile`
+
+**Throws** `InstagramException` — if the API returns an error (e.g. user not found, private account).
+
+```java getProfile
+Profile profile = ig.getProfile("natgeo");
+System.out.println(profile.name);       // full name
+System.out.println(profile.followers);  // follower count
+```
+
+---
+
+### `getFeed()`
+
+Returns a paginator for the authenticated account's home feed. No network call is made until `next()` is called on the paginator.
+
+**Returns** `FeedPaginator` — an `Iterator<List<Post>>` over feed pages.
+
+```java getFeed
+FeedPaginator feed = ig.getFeed();
+while (feed.hasNext()) {
+    List<Post> page = feed.next();
+    for (Post post : page) {
+        System.out.println(post.caption);
+    }
+}
+```
+
+---
+
+### `getStories()`
+
+Fetches story reels from the authenticated account's story tray. Each element in the returned list represents the stories posted by one account.
+
+**Returns** `List<Story[]>`
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java getStories
+List<Story[]> tray = ig.getStories();
+for (Story[] stories : tray) {
+    for (Story story : stories) {
+        System.out.println(story.username + " — " + story.download_url);
+    }
+}
+```
+
+---
+
+### `postPicture(InputStream inputStream, String caption, boolean disableLikenComment)`
+
+Uploads an image and publishes it as a new Instagram post.
+
+<ParamField path="inputStream" type="InputStream" required>
+  An open `InputStream` for the image data to upload. The stream is consumed during the upload; close it afterwards.
+</ParamField>
+
+<ParamField path="caption" type="String" required>
+  The caption text for the new post.
+</ParamField>
+
+<ParamField path="disableLikenComment" type="boolean" required>
+  When `true`, likes and comments are disabled on the published post.
+</ParamField>
+
+**Returns** `void`
+
+**Throws** `InstagramException` — if the upload or publish API call fails; I/O errors during upload are wrapped with reason `IO`.
+
+```java postPicture
+try (InputStream img = new FileInputStream("photo.jpg")) {
+    ig.postPicture(img, "Beautiful sunset #photography", false);
+}
+```
+
+---
+
+### `getPost(String url)`
+
+Fetches a fully-authenticated `Post` object (with like/comment/likers capability) for a given post URL.
+
+<ParamField path="url" type="String" required>
+  The full URL of the Instagram post, e.g. `https://www.instagram.com/p/ABC123/`.
+</ParamField>
+
+**Returns** `Post`
+
+**Throws**
+
+- `InstagramException` — if the API returns an error.
+- `IOException` — if a network error occurs.
+
+```java getPost
+Post post = ig.getPost("https://www.instagram.com/p/ABC123/");
+post.like();
+System.out.println("Likes: " + post.likes);
+```
+
+---
+
+### `search(String query)`
+
+Searches for Instagram users matching the given query string. Returns up to five results.
+
+<ParamField path="query" type="String" required>
+  The search string to match against usernames and display names.
+</ParamField>
+
+**Returns** `List<ProfileData>`
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java search
+List<ProfileData> results = ig.search("nasa");
+for (ProfileData user : results) {
+    System.out.println(user.username + " (" + user.followers + " followers)");
+}
+```
+
+---
+
+### `getDirectInbox(int maxThreads, int maxMessages)`
+
+Fetches the direct message inbox for the authenticated account.
+
+<ParamField path="maxThreads" type="int" required>
+  Maximum number of conversation threads to load.
+</ParamField>
+
+<ParamField path="maxMessages" type="int" required>
+  Maximum number of messages to load per thread.
+</ParamField>
+
+**Returns** `Inbox`
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java getDirectInbox
+Inbox inbox = ig.getDirectInbox(20, 10);
+System.out.println("Threads loaded: " + inbox.totalThreads);
+for (Thread thread : inbox.threads) {
+    System.out.println(thread.recipient + ": " + thread.messages.get(0));
+}
+```

@@ -1,0 +1,180 @@
+---
+title: "Paginators reference — Mobile module"
+description: "Reference for the five mobile paginators: FeedPaginator, PostPaginator, ProfilePaginator, CommentPaginator, and MessagePaginator, with usage examples for each."
+---
+
+All paginators in the mobile module implement `java.util.Iterator` and follow a consistent pattern: call `hasNext()` to check whether more pages are available, then `next()` to fetch the next page. Pages are fetched lazily — no network call is made until `next()` is called. Once all pages are exhausted, `hasNext()` returns `false` and calling `next()` throws `NoSuchElementException`.
+
+<Warning>
+  Paginators wrap API errors in `RuntimeException`. If an `InstagramException` occurs during `next()`, it is rethrown as `new RuntimeException(e)`. Catch `RuntimeException` and inspect `getCause()` if you need to handle API errors during iteration.
+</Warning>
+
+---
+
+## FeedPaginator
+
+`FeedPaginator` paginates the authenticated account's home feed timeline.
+
+**Type:** `Iterator<List<Post>>`
+
+**Created by:** `Instagram4j.getFeed()`
+
+Each call to `next()` fetches a batch of feed items using cursor-based pagination. The first call retrieves the most recent batch; subsequent calls move further back in time.
+
+```java FeedPaginator
+Instagram4j ig = new Instagram4j("username", "password");
+FeedPaginator feed = ig.getFeed();
+
+while (feed.hasNext()) {
+    List<Post> page = feed.next();
+    for (Post post : page) {
+        System.out.println(post.caption + " (" + post.likes + " likes)");
+    }
+}
+```
+
+---
+
+## PostPaginator
+
+`PostPaginator` paginates all posts published by a specific user.
+
+**Type:** `Iterator<List<Post>>`
+
+**Created by:** `Profile.getPosts()`
+
+Each page contains up to 12 posts in reverse-chronological order.
+
+```java PostPaginator
+Profile profile = ig.getProfile("natgeo");
+PostPaginator paginator = profile.getPosts();
+
+while (paginator.hasNext()) {
+    List<Post> page = paginator.next();
+    for (Post post : page) {
+        System.out.println(post.shortcode + " — " + post.mediaType);
+        // Download URL for each media item
+        for (String url : post.download_url) {
+            System.out.println("  " + url);
+        }
+    }
+}
+```
+
+---
+
+## ProfilePaginator
+
+`ProfilePaginator` paginates a list of profiles — either the followers or the followings of a user.
+
+**Type:** `Iterator<List<Profile>>`
+
+**Created by:**
+- `Profile.getFollowers()` — iterates accounts that follow the user.
+- `Profile.getFollowings()` — iterates accounts the user follows.
+
+Each page contains up to 200 profiles.
+
+```java ProfilePaginator
+Profile profile = ig.getProfile("someuser");
+
+// Iterate followers
+ProfilePaginator followers = profile.getFollowers();
+while (followers.hasNext()) {
+    for (Profile follower : followers.next()) {
+        System.out.println(follower.username + " — " + follower.followers + " followers");
+    }
+}
+
+// Iterate followings
+ProfilePaginator followings = profile.getFollowings();
+while (followings.hasNext()) {
+    for (Profile following : followings.next()) {
+        System.out.println(following.username);
+    }
+}
+```
+
+---
+
+## CommentPaginator
+
+`CommentPaginator` paginates the comments on a post.
+
+**Type:** `Iterator<List<Comment>>`
+
+**Created by:** `Post.getComments()`
+
+The paginator uses a `min_id` cursor. The public `cursor` field exposes the current pagination position.
+
+```java CommentPaginator
+Post post = ig.getPost("https://www.instagram.com/p/ABC123/");
+CommentPaginator paginator = post.getComments();
+
+while (paginator.hasNext()) {
+    List<Comment> page = paginator.next();
+    for (Comment comment : page) {
+        System.out.println(comment.username + ": " + comment.text);
+        System.out.println("Likes: " + comment.likes);
+    }
+}
+```
+
+Each `Comment` exposes the following public fields: `id` (String), `text` (String), `username` (String), `likes` (int), `timestamp` (long), `mediaId` (long). It also supports four interactive methods:
+
+```java Comment actions
+comment.like();           // like the comment
+comment.dislike();        // remove your like
+comment.reply("Agreed!"); // reply to this comment
+comment.delete();         // delete this comment
+```
+
+---
+
+## MessagePaginator
+
+`MessagePaginator` paginates the messages in a direct-message thread in reverse-chronological order (newest first).
+
+**Type:** `Iterator<List<Message>>`
+
+**Created by:** `Thread.getMessages()`
+
+Each page loads up to 20 `Message` objects. Pagination proceeds using an `oldest_cursor` so successive pages move further back in message history.
+
+```java MessagePaginator
+Thread thread = inbox.threads.get(0);
+MessagePaginator paginator = thread.getMessages();
+
+while (paginator.hasNext()) {
+    List<Message> page = paginator.next();
+    for (Message msg : page) {
+        switch (msg.type) {
+            case TEXT:
+                System.out.println((msg.isSent ? "You" : thread.recipient)
+                    + ": " + msg.text);
+                break;
+            case IMAGE:
+            case VIDEO:
+                System.out.println("[Media] " + msg.mediaURL);
+                break;
+            case POST:
+                System.out.println("[Shared post] " + msg.postURL);
+                break;
+            default:
+                System.out.println("[Unsupported message type]");
+        }
+    }
+}
+```
+
+---
+
+## Summary
+
+| Paginator          | Element type         | Page size | Created by                     |
+|--------------------|----------------------|-----------|--------------------------------|
+| `FeedPaginator`    | `List<Post>`         | Variable  | `Instagram4j.getFeed()`        |
+| `PostPaginator`    | `List<Post>`         | 12        | `Profile.getPosts()`           |
+| `ProfilePaginator` | `List<Profile>`      | 200       | `Profile.getFollowers()` / `getFollowings()` |
+| `CommentPaginator` | `List<Comment>`      | Variable  | `Post.getComments()`           |
+| `MessagePaginator` | `List<Message>`      | 20        | `Thread.getMessages()`         |

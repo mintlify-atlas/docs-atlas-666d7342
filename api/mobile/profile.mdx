@@ -1,0 +1,219 @@
+---
+title: "Profile class — Mobile module reference"
+description: "Reference for the mobile Profile class: ProfileData fields and methods for posts, followers, stories, highlights, and social actions including follow and block."
+---
+
+`Profile` extends `ProfileData` and represents a fully-loaded Instagram user profile retrieved through the mobile API. In addition to carrying the user's data fields, it provides methods for fetching the user's posts, followers, followings, stories, and highlights, as well as social actions such as follow, unfollow, and block.
+
+A `Profile` instance is obtained via `Instagram4j.getProfile(username)` or as elements yielded by a `ProfilePaginator`.
+
+---
+
+## ProfileData fields
+
+These fields are inherited from `ProfileData` and are populated on construction.
+
+<ResponseField name="username" type="String">
+  The account's Instagram username (login handle).
+</ResponseField>
+
+<ResponseField name="pk" type="String">
+  The account's unique numeric primary key, used internally as a stable identifier across username changes.
+</ResponseField>
+
+<ResponseField name="name" type="String">
+  The account's display name (full name as set in the profile).
+</ResponseField>
+
+<ResponseField name="biography" type="String">
+  The account's bio text.
+</ResponseField>
+
+<ResponseField name="profilePicURL" type="String">
+  URL of the account's profile picture.
+</ResponseField>
+
+<ResponseField name="isBusinessAccount" type="boolean">
+  `true` if the account is classified as a business account.
+</ResponseField>
+
+<ResponseField name="isPrivate" type="boolean">
+  `true` if the account is private. Methods that fetch content from private accounts will throw `InstagramException` with reason `PRIVATE_ACCOUNT` unless you already follow them.
+</ResponseField>
+
+<ResponseField name="isVerified" type="boolean">
+  `true` if the account carries Instagram's verified badge.
+</ResponseField>
+
+<ResponseField name="posts" type="int">
+  Total number of posts published by the account (`media_count`).
+</ResponseField>
+
+<ResponseField name="followers" type="int">
+  Follower count.
+</ResponseField>
+
+<ResponseField name="followings" type="int">
+  Following count.
+</ResponseField>
+
+---
+
+## Methods
+
+### `getPosts()`
+
+Returns a paginator that iterates over the user's posts in reverse-chronological order, 12 posts per page.
+
+**Returns** `PostPaginator` — an `Iterator<List<Post>>`.
+
+```java getPosts
+Profile profile = ig.getProfile("natgeo");
+PostPaginator paginator = profile.getPosts();
+while (paginator.hasNext()) {
+    List<Post> page = paginator.next();
+    for (Post post : page) {
+        System.out.println(post.shortcode + " — " + post.likes + " likes");
+    }
+}
+```
+
+---
+
+### `getFollowers()`
+
+Returns a paginator over the accounts that follow this user, up to 200 profiles per page.
+
+**Returns** `ProfilePaginator` — an `Iterator<List<Profile>>`.
+
+```java getFollowers
+ProfilePaginator followers = profile.getFollowers();
+while (followers.hasNext()) {
+    for (Profile follower : followers.next()) {
+        System.out.println(follower.username);
+    }
+}
+```
+
+---
+
+### `getFollowings()`
+
+Returns a paginator over the accounts this user follows, up to 200 profiles per page.
+
+**Returns** `ProfilePaginator` — an `Iterator<List<Profile>>`.
+
+```java getFollowings
+ProfilePaginator followings = profile.getFollowings();
+while (followings.hasNext()) {
+    for (Profile following : followings.next()) {
+        System.out.println(following.username);
+    }
+}
+```
+
+---
+
+### `getStory()`
+
+Fetches the user's currently active story items.
+
+**Returns** `List<Story>` — empty list if the user has no active stories.
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java getStory
+List<Story> stories = profile.getStory();
+for (Story story : stories) {
+    System.out.println("Story by " + story.username
+        + " — video: " + story.is_video
+        + " — url: " + story.download_url);
+}
+```
+
+<Note>
+  This method returns only the user's regular story reel. For saved highlights, use `getHighlights()`.
+</Note>
+
+---
+
+### `getHighlights()`
+
+Fetches all items from the user's story highlight reels.
+
+**Returns** `List<Story>` — a flat list of all `Story` items across all highlight collections.
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java getHighlights
+List<Story> highlights = profile.getHighlights();
+for (Story item : highlights) {
+    System.out.println(item.storyId + " — " + item.download_url);
+}
+```
+
+---
+
+### `follow()`
+
+Sends a follow request to this user. For public accounts the follow is immediate; for private accounts it creates a pending request.
+
+**Returns** `void`
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java follow
+ig.getProfile("someone").follow();
+```
+
+---
+
+### `unfollow()`
+
+Unfollows this user, or withdraws a pending follow request.
+
+**Returns** `void`
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java unfollow
+ig.getProfile("someone").unfollow();
+```
+
+---
+
+### `block()`
+
+Blocks this user.
+
+**Returns** `void`
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java block
+ig.getProfile("someone").block();
+```
+
+---
+
+## Usage example
+
+```java full example
+Instagram4j ig = new Instagram4j("your_username", "your_password");
+Profile profile = ig.getProfile("nasa");
+
+System.out.println(profile.name);        // NASA
+System.out.println(profile.followers);   // follower count
+System.out.println(profile.isVerified);  // true
+
+// Iterate the first page of posts
+PostPaginator posts = profile.getPosts();
+if (posts.hasNext()) {
+    for (Post post : posts.next()) {
+        System.out.println(post.caption);
+    }
+}
+
+// Follow the account
+profile.follow();
+```

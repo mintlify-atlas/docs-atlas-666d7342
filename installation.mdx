@@ -1,0 +1,90 @@
+---
+title: "Install JxInsta in your Java project"
+description: "Add JxInsta to a Gradle or Maven project in two steps via JitPack. Covers repository setup and dependency declarations for both the web and mobile modules."
+---
+
+JxInsta is distributed through [JitPack](https://jitpack.io), a package repository that builds and serves libraries directly from GitHub. You do not need to download any JAR files manually — JitPack resolves the dependency at build time.
+
+<Note>
+  Both modules require **Java 21** or higher. Make sure your project's `sourceCompatibility` and `targetCompatibility` are set to `VERSION_21`.
+</Note>
+
+<Steps>
+  <Step title="Add the JitPack repository">
+    Tell your build tool where to find the JxInsta package.
+
+    <CodeGroup>
+
+    ```groovy settings.gradle
+    dependencyResolutionManagement {
+        repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+        repositories {
+            mavenCentral()
+            maven { url 'https://jitpack.io' }
+        }
+    }
+    ```
+
+    ```xml pom.xml
+    <repositories>
+        <repository>
+            <id>jitpack.io</id>
+            <url>https://jitpack.io</url>
+        </repository>
+    </repositories>
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Add the dependency">
+    Add the module you need to your dependencies block. You can include one or both modules in the same project.
+
+    <CodeGroup>
+
+    ```groovy build.gradle (web)
+    dependencies {
+        implementation 'com.github.instagram4j.instagram4j:web:3.0'
+    }
+    ```
+
+    ```groovy build.gradle (mobile)
+    dependencies {
+        implementation 'com.github.instagram4j.instagram4j:mobile:3.0'
+    }
+    ```
+
+    ```xml pom.xml (web)
+    <dependency>
+        <groupId>com.github.instagram4j.instagram4j</groupId>
+        <artifactId>web</artifactId>
+        <version>3.0</version>
+    </dependency>
+    ```
+
+    ```xml pom.xml (mobile)
+    <dependency>
+        <groupId>com.github.instagram4j.instagram4j</groupId>
+        <artifactId>mobile</artifactId>
+        <version>3.0</version>
+    </dependency>
+    ```
+
+    </CodeGroup>
+  </Step>
+</Steps>
+
+## Choosing a module
+
+<CardGroup cols={2}>
+  <Card title="Web module" icon="globe">
+    Use `web` when building server-side applications or when you want to authenticate using session cookies and a CSRF token — including scenarios where you log in via an Android WebView and extract the credentials from cookies.
+  </Card>
+  <Card title="Mobile module" icon="mobile">
+    Use `mobile` when you need access to mobile-only endpoints: the direct-message inbox, reels tray, or mobile-style feed pagination. Authentication uses a bearer token returned by Instagram's mobile login endpoint.
+  </Card>
+</CardGroup>
+
+<Note>
+  Both modules expose the same top-level `Instagram4j` class — they just live in different packages (`com.instagram4j.web` and `com.instagram4j.mobile`). You can include both in one project if needed, but make sure to import from the correct package for each instance.
+</Note>

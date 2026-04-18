@@ -1,0 +1,203 @@
+---
+title: "Paginators reference — Web module"
+description: "Reference for JxInsta's web module paginators: how to create and iterate FeedPaginator, PostPaginator, ProfilePaginator, CommentPaginator, and HashtagPaginator."
+---
+
+All paginators in the web module implement Java's standard `Iterator<List<T>>` interface. Each call to `next()` fetches the next page of results from the Instagram API. Call `hasNext()` before each `next()` call — once it returns `false`, no further pages are available.
+
+<Note>
+  Pass `null` as the cursor argument when creating a paginator to start from the first page. The paginator tracks the cursor internally for all subsequent pages.
+</Note>
+
+Paginators are not thread-safe. Use a single paginator instance per thread.
+
+---
+
+## Iterator pattern
+
+All five paginators share the same usage pattern:
+
+```java
+SomePaginator paginator = /* create from the appropriate method */;
+
+while (paginator.hasNext()) {
+    List<SomeType> page = paginator.next();
+    for (SomeType item : page) {
+        // process item
+    }
+}
+```
+
+If you call `next()` when `hasNext()` returns `false`, the paginator throws `java.util.NoSuchElementException`. API errors are wrapped in `RuntimeException` (with an `InstagramException` as the cause).
+
+---
+
+## FeedPaginator
+
+**Type:** `Iterator<List<Post>>`  
+**Created by:** `Instagram4j.getFeedPosts(String cursor)`
+
+Pages through the authenticated user's home feed. Each page contains up to 12 `Post` objects.
+
+```java
+FeedPaginator feed = client.getFeedPosts(null);
+
+while (feed.hasNext()) {
+    List<Post> page = feed.next();
+    for (Post post : page) {
+        System.out.println(post.shortcode);
+        System.out.println(post.likes + " likes");
+    }
+}
+```
+
+<ResponseField name="next() returns" type="List&lt;Post&gt;">
+  A list of `Post` objects for the current feed page. Each `Post` supports interactive actions such as `like()`, `comment()`, and `getComments()`.
+</ResponseField>
+
+---
+
+## PostPaginator
+
+**Type:** `Iterator<List<Post>>`  
+**Created by:** `Profile.getPosts(String cursor)`
+
+Pages through the posts on a specific user's profile. Each page contains up to 12 `Post` objects.
+
+```java
+Profile profile = client.getProfile("natgeo");
+PostPaginator posts = profile.getPosts(null);
+
+while (posts.hasNext()) {
+    List<Post> page = posts.next();
+    for (Post post : page) {
+        System.out.println(post.shortcode + " — " + post.mediaType);
+        for (String url : post.download_url) {
+            System.out.println(url);
+        }
+    }
+}
+```
+
+<ResponseField name="next() returns" type="List&lt;Post&gt;">
+  A list of `Post` objects from the target user's profile.
+</ResponseField>
+
+---
+
+## ProfilePaginator
+
+**Type:** `Iterator<List<Profile>>`  
+**Created by:** `Profile.getFollowers(String cursor)` or `Profile.getFollowings(String cursor)`
+
+Pages through a user's followers or following list. Each page contains up to 50 `Profile` objects.
+
+<Tabs>
+  <Tab title="Followers">
+    ```java
+    Profile profile = client.getProfile("natgeo");
+    ProfilePaginator followers = profile.getFollowers(null);
+
+    while (followers.hasNext()) {
+        List<Profile> page = followers.next();
+        for (Profile follower : page) {
+            System.out.println(follower.username + " — " + follower.pk);
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="Followings">
+    ```java
+    Profile profile = client.getProfile("natgeo");
+    ProfilePaginator followings = profile.getFollowings(null);
+
+    while (followings.hasNext()) {
+        List<Profile> page = followings.next();
+        for (Profile followed : page) {
+            System.out.println(followed.username);
+        }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+<ResponseField name="next() returns" type="List&lt;Profile&gt;">
+  A list of `Profile` objects. Each `Profile` includes all `ProfileData` fields and supports actions such as `follow()`, `unfollow()`, and `block()`.
+</ResponseField>
+
+<Note>
+  `hasNext()` returns `false` when the API response contains no `next_max_id` cursor, which signals that the full list has been fetched.
+</Note>
+
+---
+
+## CommentPaginator
+
+**Type:** `Iterator<List<Comment>>`  
+**Created by:** `Post.getComments()`
+
+Pages through the comments on a specific post. There is no configurable page size — the API determines how many comments are returned per page.
+
+```java
+Post post = client.getPost("https://www.instagram.com/p/ABC123/");
+CommentPaginator comments = post.getComments();
+
+while (comments.hasNext()) {
+    List<Comment> page = comments.next();
+    for (Comment comment : page) {
+        System.out.println(comment.username + ": " + comment.text);
+        System.out.println("Likes: " + comment.likes);
+        System.out.println("Posted: " + comment.timestamp);
+
+        // react to the comment
+        comment.like();
+        comment.reply("Thanks!");
+    }
+}
+```
+
+<ResponseField name="next() returns" type="List&lt;Comment&gt;">
+  A list of `Comment` objects. Each comment exposes `id`, `text`, `username`, `likes`, and `timestamp`, plus `like()`, `dislike()`, and `reply()` methods.
+</ResponseField>
+
+---
+
+## HashtagPaginator
+
+**Type:** `Iterator<List<HashtagPost>>`  
+**Created by:** `PublicAPIs.hashtagSearch(String tag, String after)`
+
+Pages through posts associated with a hashtag. No login is required. Each page contains up to 29 `HashtagPost` records.
+
+```java
+HashtagPaginator paginator = PublicAPIs.hashtagSearch("landscape", null);
+
+while (paginator.hasNext()) {
+    List<HashtagPost> page = paginator.next();
+    for (HashtagPost hp : page) {
+        System.out.println(hp.username() + ": " + hp.caption());
+        System.out.println("Views: " + hp.views());
+        System.out.println("Download: " + hp.downloadUrl());
+    }
+}
+```
+
+<ResponseField name="next() returns" type="List&lt;HashtagPost&gt;">
+  A list of `HashtagPost` records. Each record exposes `shortcode()`, `id()`, `caption()`, `username()`, `displayPicture()`, `views()`, and `downloadUrl()`.
+</ResponseField>
+
+<Note>
+  `HashtagPost` is a Java record. Access its fields via accessor methods (`hp.caption()`, `hp.views()`, etc.) rather than direct field access.
+</Note>
+
+---
+
+## Paginator quick reference
+
+| Paginator | Element type | Page size | Created by |
+|---|---|---|---|
+| `FeedPaginator` | `Post` | 12 | `Instagram4j.getFeedPosts(cursor)` |
+| `PostPaginator` | `Post` | 12 | `Profile.getPosts(cursor)` |
+| `ProfilePaginator` | `Profile` | 50 | `Profile.getFollowers(cursor)` / `Profile.getFollowings(cursor)` |
+| `CommentPaginator` | `Comment` | API-defined | `Post.getComments()` |
+| `HashtagPaginator` | `HashtagPost` | 29 | `PublicAPIs.hashtagSearch(tag, after)` |

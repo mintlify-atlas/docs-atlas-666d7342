@@ -1,0 +1,65 @@
+---
+title: "Reuse Instagram sessions across restarts"
+description: "Save and restore session credentials — session ID and CSRF token for web, or auth token for mobile — to avoid logging in on every application restart."
+---
+
+Every time you call the `Instagram4j` constructor with a username and password, JxInsta makes a fresh login request to Instagram. Doing this repeatedly increases the risk of triggering a security checkpoint and slows down application startup. Saving the session credentials after the first login and restoring them on subsequent runs avoids both problems.
+
+## Web module
+
+After a successful login, read `insta.session` and `insta.crsf`. Both are plain strings you can write to a file, environment variable, or any other store. On the next run, pass them to `Instagram4j.getInstance` instead of logging in again.
+
+```java
+// First run: log in and save credentials
+Instagram4j insta = new Instagram4j("username", "password");
+
+String session = insta.session;
+String crsf = insta.crsf;
+// ... persist session and crsf to a file or environment variable
+```
+
+```java
+// Subsequent runs: restore from saved credentials
+Instagram4j insta = Instagram4j.getInstance(session, crsf);
+```
+
+## Mobile module
+
+After a successful login, read `insta.token`. Store it and pass it to `Instagram4j.getInstance` on future runs.
+
+```java
+// First run: log in and save the token
+Instagram4j insta = new Instagram4j("username", "password");
+
+String token = insta.token;
+// ... persist token to a file or environment variable
+```
+
+```java
+// Subsequent runs: restore from saved token
+Instagram4j insta = Instagram4j.getInstance(token);
+```
+
+<Tip>
+  A Java `Properties` file is a simple way to persist credentials between runs. Write the values with `Properties.setProperty` after login and read them back with `Properties.getProperty` before constructing the client.
+</Tip>
+
+<Warning>
+  Sessions expire. When a stored session is no longer valid, Instagram returns a `login_required` error. Catch `InstagramException` and check for `Reasons.LOGIN_EXPIRED`, then re-authenticate with the constructor to obtain fresh credentials.
+
+  ```java
+  try {
+      Instagram4j insta = Instagram4j.getInstance(session, crsf);
+      insta.getProfile("someuser");
+  } catch (InstagramException e) {
+      if (e.getReason() == InstagramException.Reasons.LOGIN_EXPIRED) {
+          // Re-authenticate and update stored credentials
+          Instagram4j insta = new Instagram4j("username", "password");
+      }
+  }
+  ```
+</Warning>
+
+<Note>
+  Never hardcode credentials in source code. Use environment variables or a secrets manager to supply usernames, passwords, and session values at runtime.
+</Note>

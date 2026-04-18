@@ -1,0 +1,93 @@
+---
+title: "Fetch stories and highlights with JxInsta"
+description: "Access the feed story tray, retrieve active stories for a specific user, and fetch highlight reels using both the web and mobile modules of JxInsta."
+---
+
+JxInsta provides access to Instagram stories at two levels: the feed story tray for all accounts you follow, and user-specific stories or highlight reels accessed from a `Profile`. Both the web and mobile modules support story fetching, though the underlying endpoints differ.
+
+## Feed stories
+
+Fetching the feed story tray returns stories from accounts the logged-in user follows. Each entry in the returned list is an array of `Story` objects belonging to a single user.
+
+<Tabs>
+  <Tab title="Mobile">
+    ```java
+    List<Story[]> stories = insta.getStories();
+    for (Story[] userStories : stories) {
+        for (Story story : userStories) {
+            System.out.println(story.username + ": " + story.download_url);
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="Web">
+    ```java
+    List<Story[]> stories = insta.getFeedStories();
+    for (Story[] userStories : stories) {
+        for (Story story : userStories) {
+            System.out.println(story.userID + ": " + story.download_url);
+        }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## User-specific stories
+
+Fetch active stories for a specific user via their `Profile` object.
+
+```java
+Profile profile = insta.getProfile("username");
+List<Story> stories = profile.getStory();
+if (stories != null && !stories.isEmpty()) {
+    for (Story story : stories) {
+        System.out.println(story.download_url);
+    }
+}
+```
+
+## Highlights
+
+Fetch a user's story highlights via their `Profile` object.
+
+```java
+Profile profile = insta.getProfile("username");
+List<Story> highlights = profile.getHighlights();
+if (highlights != null) {
+    for (Story highlight : highlights) {
+        System.out.println(highlight.download_url);
+    }
+}
+```
+
+## Story object fields
+
+Both the web and mobile `Story` classes expose the same public fields:
+
+| Field          | Type      | Description                                                       |
+|----------------|-----------|-------------------------------------------------------------------|
+| `userID`       | `String`  | The numeric ID of the user who posted the story.                  |
+| `username`     | `String`  | The username of the user. May not be populated in the web module. |
+| `storyId`      | `String`  | The unique identifier of the story item.                          |
+| `download_url` | `String`  | The URL to download the story media (image or video).             |
+| `is_video`     | `boolean` | Whether the story is a video.                                     |
+| `views`        | `int`     | Number of views. `-1` if unknown.                                 |
+| `duration`     | `int`     | Duration of the video in seconds. `-1` if not a video.            |
+| `likes`        | `int`     | Number of likes. `-1` if unknown.                                 |
+
+### Liking and disliking a story (mobile only)
+
+The mobile `Story` class implements `Likable`, allowing you to like or dislike a story:
+
+```java
+story.like();
+story.dislike();
+```
+
+<Note>
+  In the web module, `getStory()` and `getHighlights()` return `null` when no stories or highlights exist — always null-check before iterating. In the mobile module, `getStory()` returns an empty list rather than `null`, while `getHighlights()` returns an empty list if there are no highlights.
+</Note>
+
+<Note>
+  The mobile `getStories()` method fetches from the reels tray endpoint and only returns stories that contain media. Tray entries without media IDs are skipped automatically.
+</Note>

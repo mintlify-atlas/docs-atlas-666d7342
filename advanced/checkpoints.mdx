@@ -1,0 +1,53 @@
+---
+title: "Understand and resolve Instagram checkpoints"
+description: "Learn what Instagram security checkpoints are, the three most common types you'll encounter with JxInsta, and how to resolve each one."
+---
+
+Instagram triggers security challenges — called checkpoints — when it detects activity that looks unusual or automated. When a checkpoint occurs during a JxInsta operation, the library throws an `InstagramException` with the reason `CHECKPOINT_REQUIRED`. Understanding the type of checkpoint helps you resolve it quickly and avoid repeating the behavior that caused it.
+
+## Checkpoint types
+
+<AccordionGroup>
+  <Accordion title="Unusual login attempt / We detected an unusual login attempt">
+    **Cause:** Too many login attempts in a short period — currently estimated at around 10 minutes, though the exact window is not published by Instagram.
+
+    **What you'll see:** Instagram displays a prompt like "We detected an unusual login attempt" and requires you to verify your identity before proceeding.
+
+    **Solution:** After resolving the challenge in the Instagram app or on the website, wait before attempting to log in again. Avoid sending more than 3 login requests in under 2 minutes. If your automation retries login on failure, make sure it includes a meaningful delay and a retry limit.
+  </Accordion>
+
+  <Accordion title="Suspicious login attempt (new device or IP)">
+    **Cause:** The account was accessed from a new device, location, or IP address. This commonly happens when logging in from a cloud server hosted in a different country.
+
+    **What you'll see:** Instagram prompts you to confirm whether the new login was you, with options like "This was me" or "This wasn't me".
+
+    **Solution:** Open the Instagram app or website from the affected account and tap **This was me**. This registers the device or IP as trusted. To prevent recurrence, do not change the device ID, UUID, or user-agent between login requests for the same account — rotating these values is a common cause of this checkpoint.
+  </Accordion>
+
+  <Accordion title="Suspected automation behavior">
+    **Cause:** Too many requests to the same endpoint in a short time, without natural pauses. Common triggers include following many accounts rapidly, liking posts in quick succession, or making repeated API calls in a loop.
+
+    **What you'll see:** Instagram displays a message like "We suspect automated behavior on your account" and may present a CAPTCHA.
+
+    **Solution:** Add a minimum 5-second delay between subsequent requests, especially for bulk actions. See [Stay within Instagram's rate limits](/advanced/rate-limits) for code examples and recommended delay patterns.
+  </Accordion>
+</AccordionGroup>
+
+## Handling checkpoints in code
+
+When a checkpoint is triggered, JxInsta throws an `InstagramException` with `getReason()` returning `CHECKPOINT_REQUIRED`. The exception message contains the raw JSON response from Instagram, which may include a challenge URL that the user needs to visit.
+
+```java
+try {
+    Instagram4j insta = new Instagram4j("username", "password");
+} catch (InstagramException e) {
+    if (e.getReason() == InstagramException.Reasons.CHECKPOINT_REQUIRED) {
+        System.out.println("Checkpoint required: " + e.getMessage());
+        // The user must resolve the challenge in the Instagram app or on the website
+    }
+}
+```
+
+<Note>
+The exception message for `CHECKPOINT_REQUIRED` contains the raw JSON from Instagram's API response. This JSON may include a `challenge` field with a URL pointing to the verification page. You can parse this to surface a direct link to the user.
+</Note>

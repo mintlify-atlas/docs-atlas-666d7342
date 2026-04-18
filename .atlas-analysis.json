@@ -1,0 +1,132 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "JxInsta (instagram4j)",
+  "projectDescription": "A Java SDK for interacting with Instagram's private mobile and web APIs, enabling bots, scrapers, and automation apps without requiring an official API token.",
+  "theme": "luma",
+  "primaryColor": "#95414b",
+  "lightColor": "#e0c48c",
+  "darkColor": "#bc9cb4",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Authentication",
+            "pages": [
+              "authentication/login",
+              "authentication/session-management",
+              "authentication/two-factor"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "guides/profiles",
+              "guides/posts",
+              "guides/stories-highlights",
+              "guides/direct-messages",
+              "guides/feed-pagination"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/public-apis",
+              "advanced/rate-limits",
+              "advanced/checkpoints",
+              "advanced/error-handling"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Web Module",
+            "pages": [
+              "api/web/instagram4j",
+              "api/web/profile",
+              "api/web/post",
+              "api/web/public-apis",
+              "api/web/paginators"
+            ]
+          },
+          {
+            "group": "Mobile Module",
+            "pages": [
+              "api/mobile/instagram4j",
+              "api/mobile/profile",
+              "api/mobile/post",
+              "api/mobile/direct-messages",
+              "api/mobile/paginators"
+            ]
+          },
+          {
+            "group": "Common",
+            "pages": [
+              "api/common/instagram-exception"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "No official API token required — authenticate with username/password or existing session",
+    "Dual module support: web API (session/CSRF) and mobile API (auth token)",
+    "Profile actions: follow, unfollow, block, fetch followers/followings",
+    "Post actions: like, dislike, comment, fetch likers and comments",
+    "Direct messaging: send text and images, read inbox threads",
+    "Media upload: post pictures and stories",
+    "Cursor-based paginators for feed, posts, followers, comments, and messages",
+    "Public APIs for no-login post/profile fetching and hashtag search",
+    "Stories and highlights fetching for both own feed and specific users",
+    "Structured error handling with typed InstagramException reasons"
+  ],
+  "publicApiSurface": [
+    "Instagram4j(username, password) — mobile module main class",
+    "Instagram4j(username, password) — web module main class",
+    "Instagram4j.getInstance(auth) — mobile: create from existing token",
+    "Instagram4j.getInstance(session, crsf) — web: create from existing session",
+    "Instagram4j.getProfile(username) → Profile",
+    "Instagram4j.getPost(url) → Post",
+    "Instagram4j.getFeed() → FeedPaginator (mobile)",
+    "Instagram4j.getFeedPosts(cursor) → FeedPaginator (web)",
+    "Instagram4j.getStories() → List<Story[]> (mobile)",
+    "Instagram4j.getFeedStories() → List<Story[]> (web)",
+    "Instagram4j.postPicture(inputStream, caption, disableLikeComment)",
+    "Instagram4j.getDirectInbox(maxThreads, maxMessages) → Inbox (mobile)",
+    "Instagram4j.search(query) → List<ProfileData> / Map<String,String>",
+    "Profile.follow() / unfollow() / block()",
+    "Profile.getPosts() → PostPaginator",
+    "Profile.getFollowers() → ProfilePaginator",
+    "Profile.getFollowings() → ProfilePaginator",
+    "Profile.getStory() → List<Story>",
+    "Profile.getHighlights() → List<Story>",
+    "Post.like() / dislike() / comment(text)",
+    "Post.getComments() → CommentPaginator",
+    "Post.likers() → List<String>",
+    "Thread.sendMessage(text)",
+    "Thread.sendImage(inputStream, caption)",
+    "Thread.getMessages() → MessagePaginator",
+    "Thread.delete() / markSeen()",
+    "Inbox.getRequests(maxThreads, maxMessages) → List<Thread>",
+    "Inbox.getThread(id, maxMessage) → Thread",
+    "PublicAPIs.getPostInfo(url) → PostData",
+    "PublicAPIs.getProfileInfo(username) → ProfileData",
+    "PublicAPIs.getPosts(pk, count, cursor) → List<PostData>",
+    "PublicAPIs.hashtagSearch(tag, after) → HashtagPaginator",
+    "InstagramException.getReason() → Reasons",
+    "InstagramException.wrap(json, statusCode) → InstagramException"
+  ]
+}

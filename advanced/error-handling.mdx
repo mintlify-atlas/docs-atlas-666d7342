@@ -1,0 +1,98 @@
+---
+title: "Handle errors from the Instagram API"
+description: "Learn how InstagramException works in JxInsta, all available Reasons enum values, and how to write robust error-handling code for every failure case."
+---
+
+All JxInsta API methods throw `InstagramException` when a request fails. The exception extends `java.lang.Exception` and carries a categorized `Reasons` enum value alongside the raw API response message, giving you both a machine-readable error category and the original JSON for debugging.
+
+## Basic error handling
+
+Wrap any API call in a try-catch block and use `getReason()` to branch on the specific failure category.
+
+```java
+try {
+    Profile profile = insta.getProfile("someuser");
+} catch (InstagramException e) {
+    System.err.println("Error: " + e.getMessage());
+    System.err.println("Reason: " + e.getReason());
+}
+```
+
+<Note>
+The exception message contains the raw JSON from Instagram's API response. This is useful for debugging — log it during development to understand exactly what Instagram returned.
+</Note>
+
+## The Reasons enum
+
+`InstagramException.getReason()` returns one of the following values from the `Reasons` enum. Use these in switch statements or conditional checks to handle different failures appropriately.
+
+| Reason | Description |
+|---|---|
+| `UNKNOWN` | An unclassified error occurred. Check `getMessage()` for the raw response. |
+| `UNKNOWN_LOGIN_ERROR` | An unrecognized error occurred during login. |
+| `INVALID_CREDENTIAL` | The provided credentials are not valid. |
+| `INVALID_LOGIN_TYPE` | The login type used is not supported. |
+| `INCORRECT_PASSWORD` | The password is wrong. May also appear if the IP is blocked. |
+| `INCORRECT_USERNAME` | The username does not match any account. |
+| `LOGIN_EXPIRED` | The session has expired and the account needs to re-authenticate. |
+| `CHECKPOINT_REQUIRED` | Instagram requires a security challenge to be solved. See [checkpoints](/advanced/checkpoints). |
+| `RATE_LIMITED` | Too many requests were made. Instagram returned a "please wait a few minutes" message. |
+| `TWO_FACTOR_REQUIRED` | The account has two-factor authentication enabled. |
+| `CSRF_AUTHENTICATION_FAILED` | The CSRF token was missing or incorrect in the request. |
+| `IO` | A network I/O error occurred (e.g., connection failure or timeout at the transport level). |
+| `PARSING_FAILED` | The response could not be parsed as valid JSON. |
+| `FORBIDDEN` | The request was rejected with HTTP 403. |
+| `FEEDBACK_REQUIRED` | Instagram returned a `feedback_required` message, usually indicating the account needs attention. |
+| `SENTRY_BLOCK` | The request was blocked by Instagram's Sentry abuse-detection system. |
+| `VIDEO_TOO_LONG` | The video being uploaded exceeds Instagram's maximum allowed length. |
+| `PRIVATE_ACCOUNT` | The target account is private and cannot be accessed. |
+| `INVALID_TARGET_USER` | The specified target user is not valid for this operation. |
+| `INVALID_MEDIA_ID` | The media ID provided does not exist or is malformed. |
+| `MEDIA_UNAVAILABLE` | The requested media has been deleted or is otherwise unavailable. |
+| `USER_NOT_FOUND` | The specified user could not be found. |
+| `PROXY_ADDRESS_BLOCKED` | Instagram has blocked the IP address of the proxy being used. |
+| `BAD_REQUEST` | A malformed or unexpected HTTP 400 response was received. |
+| `THROTTLED` | The request was throttled with HTTP 429. |
+| `NOT_FOUND` | The requested endpoint or resource does not exist (HTTP 404). |
+| `REQUEST_TIMEOUT` | The request timed out (HTTP 408). |
+
+## The wrap() method
+
+`InstagramException.wrap(JSONObject json, int statusCode)` is a static factory method used internally by JxInsta to convert raw API responses into typed exceptions. It inspects the HTTP status code and the `message` and `error_type` fields of the JSON body to select the correct `Reasons` value.
+
+You do not need to call `wrap()` directly — it is invoked automatically when an API method detects a failure response. Understanding it is useful if you are extending JxInsta or debugging unexpected error categories.
+
+## Handling common reasons
+
+<Tip>
+Always handle `LOGIN_EXPIRED` by re-authenticating rather than retrying the original request. Handle `RATE_LIMITED` and `THROTTLED` by pausing before the next request — see [Stay within Instagram's rate limits](/advanced/rate-limits) for recommended delay strategies.
+</Tip>
+
+The following example shows a more complete handler that branches on the most actionable reasons:
+
+```java
+try {
+    insta.getProfile("someuser").follow();
+} catch (InstagramException e) {
+    switch (e.getReason()) {
+        case LOGIN_EXPIRED:
+            // Re-authenticate before retrying
+            insta = new Instagram4j("username", "password");
+            break;
+        case RATE_LIMITED:
+        case THROTTLED:
+            // Back off and retry after a delay
+            Thread.sleep(60000);
+            break;
+        case CHECKPOINT_REQUIRED:
+            // The user must resolve the challenge manually
+            System.out.println("Challenge URL may be in: " + e.getMessage());
+            break;
+        case PRIVATE_ACCOUNT:
+            System.out.println("Cannot follow a private account.");
+            break;
+        default:
+            System.err.println("Unhandled error: " + e.getReason() + " — " + e.getMessage());
+    }
+}
+```

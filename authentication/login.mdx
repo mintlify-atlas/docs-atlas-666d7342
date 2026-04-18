@@ -1,0 +1,72 @@
+---
+title: "Authenticate with JxInsta using credentials"
+description: "Log in with a username and password, or skip re-authentication entirely by supplying an existing session ID and CSRF token (web) or auth token (mobile)."
+---
+
+JxInsta supports two ways to start an authenticated session. You can authenticate directly with a username and password — the constructor handles the login request and populates the relevant credential fields — or you can bypass the login step entirely by providing credentials you already have from a previous session. Both the web and mobile modules expose the same pattern.
+
+## Log in with username and password
+
+Pass your credentials to the `Instagram4j` constructor. The constructor performs the login request and throws `InstagramException` if authentication fails, or `IOException` on a network error.
+
+<Tabs>
+  <Tab title="Web">
+    ```java
+    Instagram4j insta = new Instagram4j("username", "password");
+    // insta.session and insta.crsf are now set
+    ```
+  </Tab>
+  <Tab title="Mobile">
+    ```java
+    Instagram4j insta = new Instagram4j("username", "password");
+    // insta.token is now set
+    ```
+  </Tab>
+</Tabs>
+
+## Reuse an existing session
+
+If you have credentials from a previous login, use `getInstance` to create an `Instagram4j` instance without making a login request. This is the preferred approach when you have persisted credentials.
+
+<Tabs>
+  <Tab title="Web">
+    ```java
+    Instagram4j insta = Instagram4j.getInstance("sessionId", "csrfToken");
+    ```
+  </Tab>
+  <Tab title="Mobile">
+    ```java
+    Instagram4j insta = Instagram4j.getInstance("authToken");
+    ```
+  </Tab>
+</Tabs>
+
+## Public fields after login
+
+After a successful login, the following fields are available on the `Instagram4j` instance:
+
+<Tabs>
+  <Tab title="Web">
+    | Field      | Type     | Description                              |
+    |------------|----------|------------------------------------------|
+    | `username` | `String` | The username passed to the constructor.  |
+    | `password` | `String` | The password passed to the constructor.  |
+    | `session`  | `String` | The session ID cookie for authentication.|
+    | `crsf`     | `String` | The CSRF token for secure requests.      |
+  </Tab>
+  <Tab title="Mobile">
+    | Field      | Type     | Description                                    |
+    |------------|----------|------------------------------------------------|
+    | `username` | `String` | The username passed to the constructor.        |
+    | `password` | `String` | The password passed to the constructor.        |
+    | `token`    | `String` | The auth token used for mobile API requests.   |
+  </Tab>
+</Tabs>
+
+<Note>
+  The session or token is valid for the lifetime of the `Instagram4j` object. Store `session` and `crsf` (web) or `token` (mobile) after login so you can restore the session without re-authenticating. See [session management](/authentication/session-management) for details.
+</Note>
+
+<Warning>
+  Calling the constructor repeatedly in quick succession triggers Instagram security checkpoints. Use `getInstance` with a stored session instead of logging in on every run.
+</Warning>

@@ -1,97 +1,62 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "JxInsta: Java SDK for the Instagram Private API"
+description: "JxInsta (instagram4j) is an object-oriented Java library for Instagram's private API. Build bots, scrapers, and automation tools without an official API token."
 ---
 
-## Setting up
+JxInsta is a Java SDK that wraps Instagram's private mobile and web APIs, giving you full programmatic access to profiles, posts, stories, direct messages, and more — all without needing an official API key. It ships as two independent modules: **web** (session/CSRF-based) and **mobile** (auth-token-based), so you can choose the right fit for your use case.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Add JxInsta to your Gradle or Maven project via JitPack in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Authenticate and make your first API call with a working code example.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Authentication" icon="key" href="/authentication/login">
+    Log in with username/password or reuse an existing session or auth token.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/api/web/instagram4j">
+    Full reference for every class and method in both web and mobile modules.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What you can do with JxInsta
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="Profiles" icon="user" href="/guides/profiles">
+    Fetch user info, follow, unfollow, block, and scrape followers and followings.
+  </Card>
+  <Card title="Posts" icon="image" href="/guides/posts">
+    Like, comment, fetch likers, download posts, and upload pictures.
+  </Card>
+  <Card title="Stories & Highlights" icon="play" href="/guides/stories-highlights">
+    Read feed stories, user stories, and highlight reels.
+  </Card>
+  <Card title="Direct Messages" icon="message" href="/guides/direct-messages">
+    Read inbox threads, send text and images via the mobile API.
+  </Card>
+  <Card title="Feed & Pagination" icon="list" href="/guides/feed-pagination">
+    Iterate through home feed and user post pages with cursor-based paginators.
+  </Card>
+  <Card title="Public APIs" icon="globe" href="/advanced/public-apis">
+    Fetch posts, profiles, and hashtag results without any login.
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Get started in three steps
 
-## Need inspiration?
+<Steps>
+  <Step title="Add the dependency">
+    Add the JitPack repository and the `web` or `mobile` artifact to your `build.gradle` or `pom.xml`. See [Installation](/installation) for the full snippet.
+  </Step>
+  <Step title="Authenticate">
+    Create an `Instagram4j` instance with your credentials or an existing session. See [Login](/authentication/login) for all authentication options.
+  </Step>
+  <Step title="Make API calls">
+    Call methods on `Instagram4j`, `Profile`, `Post`, and related classes to interact with Instagram. See the [Quickstart](/quickstart) for a complete working example.
+  </Step>
+</Steps>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Note>
+  JxInsta uses Instagram's private API, which is not officially supported by Meta. Follow [Instagram's usage limits](/advanced/rate-limits) and add delays between requests to avoid rate limiting or account checkpoints.
+</Note>

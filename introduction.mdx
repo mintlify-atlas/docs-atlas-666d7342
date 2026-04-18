@@ -1,0 +1,57 @@
+---
+title: "JxInsta: Instagram Private API SDK for Java"
+description: "JxInsta wraps Instagram's private mobile and web APIs in a clean Java SDK — no official API token required, just a username and password."
+---
+
+JxInsta (instagram4j) is an open-source Java library that lets you interact with Instagram programmatically using the same private API endpoints that Instagram's own apps use. Because it bypasses the official Graph API entirely, you do not need an approved developer token — only an Instagram account username and password.
+
+## Modules
+
+JxInsta ships two independent modules. Choose the one that matches your use case.
+
+<CardGroup cols={2}>
+  <Card title="Web module" icon="globe">
+    Authenticates using a session ID cookie and CSRF token — the same credentials Instagram sets in a browser session. Suitable for server-side Java applications and Android WebView flows where you can extract cookies after login.
+  </Card>
+  <Card title="Mobile module" icon="mobile">
+    Authenticates using a bearer token extracted from Instagram's private mobile API. Mirrors what the Instagram Android app sends under the hood. Use this when you need access to mobile-only endpoints such as the reels tray and direct-message inbox.
+  </Card>
+</CardGroup>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="No API token required" icon="key">
+    Log in with a username and password. Optionally reuse existing session credentials to avoid repeated logins.
+  </Card>
+  <Card title="Profile actions" icon="user">
+    Fetch profile data, follow or unfollow users, block accounts, and paginate followers and followings.
+  </Card>
+  <Card title="Posts and media" icon="image">
+    Fetch posts by URL, like and comment on posts, paginate a user's post history, and upload pictures.
+  </Card>
+  <Card title="Stories and highlights" icon="circle-play">
+    Read story reels and highlight items from any public or followed profile.
+  </Card>
+  <Card title="Direct messages" icon="message">
+    Fetch the inbox thread list and messages using the mobile module.
+  </Card>
+  <Card title="Search" icon="magnifying-glass">
+    Search for users by username prefix using either module.
+  </Card>
+</CardGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="box" href="/installation">
+    Add JxInsta to your Gradle or Maven project via JitPack.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Log in, fetch a profile, and make your first API call in minutes.
+  </Card>
+</CardGroup>
+
+<Warning>
+  JxInsta uses Instagram's **private, undocumented API**. Instagram does not officially support third-party access through these endpoints. Use this library responsibly, respect Instagram's usage limits, and do not use it to build spam tools or violate Instagram's terms of service. You are solely responsible for how you use it.
+</Warning>

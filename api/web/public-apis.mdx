@@ -1,0 +1,152 @@
+---
+title: "PublicAPIs class — no-login web endpoints"
+description: "Reference for the PublicAPIs class: static no-login methods to fetch post info, profile data, user posts by numeric ID, and hashtag results from Instagram."
+---
+
+`PublicAPIs` contains static methods that call Instagram endpoints which do not require a logged-in session. All methods are called directly on the class without instantiating it. Use these methods when you need read-only data and do not want to manage session credentials.
+
+<Note>
+  Data returned by `PublicAPIs` is read-only. The resulting `PostData` and `ProfileData` objects do not carry session credentials and cannot be used for actions like liking or commenting.
+</Note>
+
+---
+
+## Methods
+
+### `PublicAPIs.getPostInfo(String url)`
+
+Fetches metadata for an Instagram post by URL. No login is required.
+
+```java
+PostData post = PublicAPIs.getPostInfo("https://www.instagram.com/p/ABC123/");
+
+System.out.println(post.shortcode);     // ABC123
+System.out.println(post.caption);       // post caption
+System.out.println(post.likes);         // like count
+System.out.println(post.mediaType);     // IMAGE, VIDEO, or CAROUSEL
+
+for (String url : post.download_url) {
+    System.out.println(url);            // direct media URL
+}
+```
+
+<ParamField path="url" type="String" required>
+  The full URL of the Instagram post, in the form `https://www.instagram.com/p/CODE/`.
+</ParamField>
+
+<ResponseField name="returns" type="PostData">
+  A read-only `PostData` object containing the post's fields.
+</ResponseField>
+
+<Warning>
+  Throws `InstagramException` if the shortcode cannot be resolved or the API returns an error. The returned `PostData` cannot be used for interactive actions.
+</Warning>
+
+---
+
+### `PublicAPIs.getProfileInfo(String username)`
+
+Fetches basic profile information for an Instagram user by username. No login is required.
+
+```java
+ProfileData profile = PublicAPIs.getProfileInfo("natgeo");
+
+System.out.println(profile.name);           // National Geographic
+System.out.println(profile.biography);      // bio text
+System.out.println(profile.followers);      // follower count
+System.out.println(profile.isVerified);     // true
+System.out.println(profile.profilePicURL);  // https://...
+```
+
+<ParamField path="username" type="String" required>
+  The Instagram username to look up.
+</ParamField>
+
+<ResponseField name="returns" type="ProfileData">
+  A read-only `ProfileData` object with the user's basic information.
+</ResponseField>
+
+<Warning>
+  This endpoint has strict rate limits and may fail or return errors if called frequently in a short window. Space out calls accordingly.
+</Warning>
+
+---
+
+### `PublicAPIs.getPosts(String pk, int count, String nextCursor)`
+
+Fetches a batch of posts from a user's profile using their numeric ID (`pk`). Suitable for one-off fetches when you do not need a paginator.
+
+```java
+// First page
+List<PostData> posts = PublicAPIs.getPosts("123456789", 12, null);
+for (PostData post : posts) {
+    System.out.println(post.shortcode + " — " + post.likes + " likes");
+}
+```
+
+<ParamField path="pk" type="String" required>
+  The user's numeric ID. You can find this in `ProfileData.pk` after a `getProfileInfo` call.
+</ParamField>
+
+<ParamField path="count" type="int" required>
+  The number of posts to fetch in this request.
+</ParamField>
+
+<ParamField path="nextCursor" type="String">
+  Pagination cursor for the next batch. Pass `null` for the first page.
+</ParamField>
+
+<ResponseField name="returns" type="List&lt;PostData&gt;">
+  A list of read-only `PostData` objects for the requested batch.
+</ResponseField>
+
+<Warning>
+  Throws `InstagramException` if the API returns an error.
+</Warning>
+
+---
+
+### `PublicAPIs.hashtagSearch(String tag, String after)`
+
+Returns a `HashtagPaginator` for posts associated with a hashtag. No login is required.
+
+```java
+HashtagPaginator paginator = PublicAPIs.hashtagSearch("travel", null);
+
+while (paginator.hasNext()) {
+    List<HashtagPost> page = paginator.next();
+    for (HashtagPost hp : page) {
+        System.out.println(hp.username() + ": " + hp.caption());
+        System.out.println("Views: " + hp.views());
+        System.out.println("Download: " + hp.downloadUrl());
+    }
+}
+```
+
+<ParamField path="tag" type="String" required>
+  The hashtag to search for, without the `#` symbol.
+</ParamField>
+
+<ParamField path="after" type="String">
+  Pagination cursor for the next page of results. Pass `null` to start from the first page.
+</ParamField>
+
+<ResponseField name="returns" type="HashtagPaginator">
+  An `Iterator<List<HashtagPost>>` for paging through the hashtag results.
+</ResponseField>
+
+---
+
+## HashtagPost record fields
+
+Each `HashtagPost` returned by the paginator is a Java record with the following accessor methods.
+
+| Method | Type | Description |
+|---|---|---|
+| `shortcode()` | `String` | The post shortcode (e.g. `ABC123`). |
+| `id()` | `String` | The numeric post ID. |
+| `caption()` | `String` | The post caption text. |
+| `username()` | `String` | Username of the post author. |
+| `displayPicture()` | `String` | URL of the post's display thumbnail. |
+| `views()` | `long` | View count for the post. |
+| `downloadUrl()` | `String` | Direct URL to download the media. |

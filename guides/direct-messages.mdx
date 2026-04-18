@@ -1,0 +1,88 @@
+---
+title: "Read and send Instagram direct messages"
+description: "Access the direct inbox, read and navigate threads, send text and image messages, and paginate through message history using JxInsta's mobile module."
+---
+
+Direct messaging is only available in the mobile module. Use `getDirectInbox` on a `com.instagram4j.mobile.Instagram4j` instance to retrieve your inbox, then interact with individual threads to read or send messages.
+
+## Fetching the inbox
+
+`getDirectInbox` takes two parameters: the maximum number of threads to fetch and the maximum number of messages per thread.
+
+```java
+Inbox inbox = insta.getDirectInbox(10, 20);
+System.out.println("Total threads: " + inbox.totalThreads);
+```
+
+### Inbox fields
+
+| Field          | Type            | Description                                              |
+|----------------|-----------------|----------------------------------------------------------|
+| `totalThreads` | `int`           | The number of threads returned.                          |
+| `threads`      | `List<Thread>`  | The list of loaded thread objects.                       |
+| `users`        | `List<String>`  | Usernames of participants across all threads.            |
+
+## Getting a specific thread
+
+Retrieve a thread by its ID and specify how many messages to load.
+
+```java
+Thread thread = inbox.getThread("threadId", 50);
+```
+
+### Thread fields
+
+| Field            | Type            | Description                                            |
+|------------------|-----------------|--------------------------------------------------------|
+| `id`             | `String`        | The thread ID.                                         |
+| `recipient`      | `String`        | The username of the other participant.                 |
+| `recipientId`    | `long`          | The numeric ID of the other participant.               |
+| `displayPicture` | `String`        | Profile picture URL (HD) of the recipient.             |
+| `messages`       | `List<String>`  | Text content of loaded messages, newest first.         |
+| `oldestCursor`   | `String`        | Cursor for fetching older messages.                    |
+| `lastItemId`     | `String`        | The ID of the most recent message in the thread.       |
+
+## Sending a text message
+
+```java
+thread.sendMessage("Hello from JxInsta!");
+```
+
+## Sending an image
+
+Pass an `InputStream` for the image and a caption string.
+
+```java
+try (InputStream is = new FileInputStream("image.jpg")) {
+    thread.sendImage(is, "Check this out!");
+}
+```
+
+## Message pagination
+
+Retrieve a `MessagePaginator` to iterate through a thread's message history. See [feed pagination](/guides/feed-pagination) for how to use paginators.
+
+```java
+MessagePaginator paginator = thread.getMessages();
+```
+
+## Other thread actions
+
+Mark a thread as seen or delete it entirely:
+
+```java
+thread.markSeen();
+thread.delete();
+```
+
+## Fetching message requests
+
+Retrieve pending message requests from users you don't follow.
+
+```java
+List<Thread> requests = inbox.getRequests(5, 10);
+```
+
+<Warning>
+  Always add delays between messages to avoid triggering Instagram's automation detection. See [rate limits](/advanced/rate-limits) for recommended intervals.
+</Warning>

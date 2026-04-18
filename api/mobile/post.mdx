@@ -1,0 +1,204 @@
+---
+title: "Post and PostData classes — Mobile module"
+description: "Reference for mobile Post and PostData: data fields, MEDIA_TYPE enum, and methods for liking, commenting, fetching likers, and iterating comments via paginator."
+---
+
+`PostData` is the read-only data carrier for an Instagram post, holding fields parsed from the API response. `Post` extends `PostData`, adds an auth context, and implements the `Likable` interface to expose social interaction methods. A `Post` instance requires authentication; use `Post.getPost(url)` (static) when you only need the data without login.
+
+---
+
+## PostData fields
+
+<ResponseField name="id" type="String">
+  The post's numeric media ID as returned by the API (`pk` or `id` field).
+</ResponseField>
+
+<ResponseField name="shortcode" type="String">
+  The URL-safe shortcode for the post, used in the `instagram.com/p/{shortcode}/` URL pattern.
+</ResponseField>
+
+<ResponseField name="mediaType" type="Post.MEDIA_TYPE">
+  The media type of the post. One of `IMAGE`, `VIDEO`, or `CAROUSEL`. See the [MEDIA_TYPE enum](#media_type-enum) below.
+</ResponseField>
+
+<ResponseField name="caption" type="String">
+  The post's caption text. May be `null` if no caption was set.
+</ResponseField>
+
+<ResponseField name="likes" type="int">
+  Number of likes the post has received.
+</ResponseField>
+
+<ResponseField name="comments" type="int">
+  Number of comments on the post.
+</ResponseField>
+
+<ResponseField name="download_url" type="String[]">
+  Array of direct download URLs for the post media. Single-element for `IMAGE` and `VIDEO` posts; multi-element (one per slide) for `CAROUSEL` posts.
+</ResponseField>
+
+---
+
+## Post fields
+
+<ResponseField name="auth" type="String">
+  The authentication token used for API calls. Declared `protected`; accessible from subclasses.
+</ResponseField>
+
+<ResponseField name="hasMore" type="boolean">
+  Used internally by paginators to signal whether additional pages are available. Exposed as a `public` field on `Post`.
+</ResponseField>
+
+---
+
+## MEDIA_TYPE enum
+
+`Post.MEDIA_TYPE` maps the raw integer `media_type` field from the API to a readable constant.
+
+| Constant   | API value | Description                            |
+|------------|-----------|----------------------------------------|
+| `IMAGE`    | `1`       | A single static image post.            |
+| `VIDEO`    | `2`       | A single video (Reel or standard clip).|
+| `CAROUSEL` | `8`       | A multi-image or multi-video carousel. |
+
+```java MEDIA_TYPE usage
+if (post.mediaType == Post.MEDIA_TYPE.CAROUSEL) {
+    for (String url : post.download_url) {
+        System.out.println("Slide: " + url);
+    }
+}
+```
+
+---
+
+## Static method
+
+### `Post.getPost(String url)`
+
+Fetches a post's data without requiring a logged-in session. Uses Instagram's public GraphQL endpoint.
+
+<ParamField path="url" type="String" required>
+  The full URL of the Instagram post, e.g. `https://www.instagram.com/p/ABC123/`.
+</ParamField>
+
+**Returns** `PostData`
+
+**Throws** `InstagramException` — if the API returns an error or the post is unavailable.
+
+```java Post.getPost static
+PostData data = Post.getPost("https://www.instagram.com/p/ABC123/");
+System.out.println(data.caption);
+System.out.println(data.likes);
+System.out.println(data.mediaType);
+```
+
+<Note>
+  `Post.getPost` returns a `PostData` instance, not a `Post`. You cannot call interaction methods (like, comment, etc.) on the result. Obtain a `Post` instance via `Instagram4j.getPost(url)` if you need those operations.
+</Note>
+
+---
+
+## Instance methods
+
+### `like()`
+
+Likes the post. Implements the `Likable` interface.
+
+**Returns** `void`
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java like
+post.like();
+```
+
+---
+
+### `dislike()`
+
+Removes the authenticated user's like from the post.
+
+**Returns** `void`
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java dislike
+post.dislike();
+```
+
+---
+
+### `comment(String comment)`
+
+Posts a comment on this post.
+
+<ParamField path="comment" type="String" required>
+  The text of the comment to post.
+</ParamField>
+
+**Returns** `void`
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java comment
+post.comment("Great shot!");
+```
+
+---
+
+### `likers()`
+
+Returns the usernames of accounts that have liked the post.
+
+**Returns** `List<String>` — a list of username strings.
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java likers
+List<String> likers = post.likers();
+System.out.println("Liked by: " + likers);
+```
+
+---
+
+### `getComments()`
+
+Returns a paginator for iterating over the post's comments.
+
+**Returns** `CommentPaginator` — an `Iterator<List<Comment>>`. No network call is made until `next()` is invoked.
+
+```java getComments
+CommentPaginator paginator = post.getComments();
+while (paginator.hasNext()) {
+    for (Comment comment : paginator.next()) {
+        System.out.println(comment.username + ": " + comment.text);
+    }
+}
+```
+
+---
+
+## Full usage example
+
+```java full example
+Instagram4j ig = new Instagram4j("your_username", "your_password");
+Post post = ig.getPost("https://www.instagram.com/p/ABC123/");
+
+System.out.println("Caption: " + post.caption);
+System.out.println("Likes:   " + post.likes);
+System.out.println("Type:    " + post.mediaType);
+
+// Like and comment
+post.like();
+post.comment("Amazing!");
+
+// List likers
+List<String> likers = post.likers();
+System.out.println("Liked by " + likers.size() + " users");
+
+// Paginate comments
+CommentPaginator cp = post.getComments();
+if (cp.hasNext()) {
+    cp.next().forEach(c -> System.out.println(c.username + ": " + c.text));
+}
+```

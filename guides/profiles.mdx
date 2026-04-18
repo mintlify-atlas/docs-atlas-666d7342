@@ -1,0 +1,125 @@
+---
+title: "Work with Instagram profiles in JxInsta"
+description: "Fetch user profiles, read profile data fields, search for accounts, and perform actions like follow, unfollow, and block using the web and mobile modules."
+---
+
+The `Profile` class is your entry point for all user-related data in JxInsta. Fetch it once from an `Instagram4j` instance and you can read account details, iterate through followers and posts, or perform relationship actions — all from the same object. Both the web and mobile modules expose the same `getProfile` method.
+
+## Fetching a profile
+
+Pass a username to `getProfile` to retrieve a `Profile` instance.
+
+<Tabs>
+  <Tab title="Web">
+    ```java
+    Profile profile = insta.getProfile("username");
+    ```
+  </Tab>
+  <Tab title="Mobile">
+    ```java
+    Profile profile = insta.getProfile("username");
+    ```
+  </Tab>
+</Tabs>
+
+## Profile data fields
+
+`Profile` extends `ProfileData`, which exposes the following public fields:
+
+| Field               | Type      | Description                              |
+|---------------------|-----------|------------------------------------------|
+| `username`          | `String`  | The account's username.                  |
+| `pk`                | `String`  | The account's unique numeric ID.         |
+| `name`              | `String`  | The full display name.                   |
+| `biography`         | `String`  | The profile bio text.                    |
+| `profilePicURL`     | `String`  | URL of the profile picture.              |
+| `isBusinessAccount` | `boolean` | Whether the account is a business.       |
+| `isPrivate`         | `boolean` | Whether the account is private.          |
+| `isVerified`        | `boolean` | Whether the account is verified.         |
+| `posts`             | `int`     | Total number of posts.                   |
+| `followers`         | `int`     | Number of followers.                     |
+| `followings`        | `int`     | Number of accounts the user follows.     |
+
+```java
+Profile profile = insta.getProfile("username");
+System.out.println(profile.name);
+System.out.println(profile.followers);
+System.out.println(profile.isVerified);
+```
+
+## Profile actions
+
+You can follow, unfollow, or block a user directly from the `Profile` instance.
+
+```java
+profile.follow();
+profile.unfollow();
+profile.block();
+```
+
+## Fetching followers and followings
+
+Both methods return a `ProfilePaginator` that yields pages of `Profile` objects. See [feed pagination](/guides/feed-pagination) for how to iterate paginators.
+
+<Tabs>
+  <Tab title="Web">
+    ```java
+    ProfilePaginator followers = profile.getFollowers(null); // null = first page
+    ProfilePaginator followings = profile.getFollowings(null);
+    ```
+  </Tab>
+  <Tab title="Mobile">
+    ```java
+    ProfilePaginator followers = profile.getFollowers();
+    ProfilePaginator followings = profile.getFollowings();
+    ```
+  </Tab>
+</Tabs>
+
+## Fetching a user's posts
+
+`getPosts` returns a `PostPaginator` that yields pages of `Post` objects.
+
+<Tabs>
+  <Tab title="Web">
+    ```java
+    PostPaginator posts = profile.getPosts(null); // null = first page
+    ```
+  </Tab>
+  <Tab title="Mobile">
+    ```java
+    PostPaginator posts = profile.getPosts();
+    ```
+  </Tab>
+</Tabs>
+
+## Searching for users
+
+The `search` method returns different types depending on the module:
+
+<Tabs>
+  <Tab title="Mobile">
+    Returns a `List<ProfileData>` with full profile data for each result.
+
+    ```java
+    List<ProfileData> results = insta.search("query");
+    for (ProfileData user : results) {
+        System.out.println(user.username + " — " + user.followers + " followers");
+    }
+    ```
+  </Tab>
+  <Tab title="Web">
+    Returns a `Map<String, String>` where the key is a username and the value is the profile picture URL.
+
+    ```java
+    Map<String, String> results = insta.search("query");
+    for (Map.Entry<String, String> entry : results.entrySet()) {
+        System.out.println(entry.getKey() + ": " + entry.getValue());
+    }
+    ```
+  </Tab>
+</Tabs>
+
+<Note>
+  Fetching a private account's posts, followers, or followings throws an `InstagramException` with reason `PRIVATE_ACCOUNT` unless you are an approved follower.
+</Note>

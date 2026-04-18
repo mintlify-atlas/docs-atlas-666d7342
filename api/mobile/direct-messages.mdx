@@ -1,0 +1,288 @@
+---
+title: "Inbox, Thread, and Message classes — Mobile"
+description: "Reference for Inbox, Thread, and Message in the mobile module — fields, methods for reading and sending direct messages, and paginating message history."
+---
+
+The direct messaging API consists of three classes: `Inbox` represents the top-level inbox and exposes thread discovery; `Thread` represents a single conversation and provides send, delete, and pagination operations; `Message` is the data model for an individual message item.
+
+<Note>
+  Direct messaging is only available in the mobile module. The web module does not expose DM functionality.
+</Note>
+
+---
+
+## Inbox
+
+`Inbox` is created by calling `Instagram4j.getDirectInbox(maxThreads, maxMessages)`. It provides immediate access to the loaded threads and users, plus methods to fetch message requests and look up individual threads by ID.
+
+### Public fields
+
+<ResponseField name="totalThreads" type="int">
+  The number of threads loaded into `threads` on construction. Determined by the `maxThreads` argument passed to `getDirectInbox`.
+</ResponseField>
+
+<ResponseField name="threads" type="List&lt;Thread&gt;">
+  The list of conversation threads fetched on construction, ordered newest-first.
+</ResponseField>
+
+<ResponseField name="users" type="List&lt;String&gt;">
+  Usernames of participants seen across the loaded inbox threads.
+</ResponseField>
+
+### Methods
+
+#### `getRequests(int maxThreads, int maxMessages)`
+
+Fetches pending message requests (DM requests from users you do not follow).
+
+<ParamField path="maxThreads" type="int" required>
+  Maximum number of request threads to load.
+</ParamField>
+
+<ParamField path="maxMessages" type="int" required>
+  Maximum number of messages to load per request thread.
+</ParamField>
+
+**Returns** `List<Thread>`
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java getRequests
+Inbox inbox = ig.getDirectInbox(20, 10);
+List<Thread> requests = inbox.getRequests(10, 5);
+for (Thread t : requests) {
+    System.out.println("Request from: " + t.recipient);
+}
+```
+
+---
+
+#### `getThread(String id, int maxMessage)`
+
+Fetches a single thread by its thread ID with a specified message limit.
+
+<ParamField path="id" type="String" required>
+  The unique thread ID (available as `Thread.id` on any existing thread object).
+</ParamField>
+
+<ParamField path="maxMessage" type="int" required>
+  Maximum number of messages to load for this thread.
+</ParamField>
+
+**Returns** `Thread`
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java getThread
+Thread thread = inbox.getThread("340282366841710300949128132416165851344", 20);
+System.out.println("Last message: " + thread.messages.get(0));
+```
+
+---
+
+## Thread
+
+`Thread` represents a single Instagram direct-message conversation. It may be a one-to-one conversation or a group thread (`Group` extends `Thread` for group-specific fields).
+
+### Public fields
+
+<ResponseField name="id" type="String">
+  The unique thread ID. Use this with `Inbox.getThread` or as a reference for API operations.
+</ResponseField>
+
+<ResponseField name="recipient" type="String">
+  The username of the other participant (first user in the participants array). For group threads, use `Group.recipients`.
+</ResponseField>
+
+<ResponseField name="recipientId" type="long">
+  The numeric user ID (`pk`) of the primary recipient.
+</ResponseField>
+
+<ResponseField name="displayPicture" type="String">
+  URL of the recipient's high-resolution profile picture, or the group thread image URL.
+</ResponseField>
+
+<ResponseField name="messages" type="List&lt;String&gt;">
+  Plain-text representations of the messages loaded on construction. This is a convenience list; use `getMessages()` for full `Message` objects with media and type information.
+</ResponseField>
+
+<ResponseField name="oldestCursor" type="String">
+  Pagination cursor for the oldest message in the currently loaded window. Used internally by `MessagePaginator`.
+</ResponseField>
+
+<ResponseField name="lastItemId" type="String">
+  The item ID of the most recent message. Passed to `markSeen()` to mark the thread as read.
+</ResponseField>
+
+### Methods
+
+#### `sendMessage(String message)`
+
+Sends a text message to the thread.
+
+<ParamField path="message" type="String" required>
+  The text content to send.
+</ParamField>
+
+**Returns** `void`
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java sendMessage
+Thread thread = inbox.threads.get(0);
+thread.sendMessage("Hey, how are you?");
+```
+
+---
+
+#### `sendImage(InputStream inputStream, String caption)`
+
+Uploads an image and sends it as a direct message in this thread.
+
+<ParamField path="inputStream" type="InputStream" required>
+  An open `InputStream` for the image to send. The stream is consumed; close it after calling this method.
+</ParamField>
+
+<ParamField path="caption" type="String" required>
+  Optional caption text to accompany the image. Pass an empty string for no caption.
+</ParamField>
+
+**Returns** `void`
+
+**Throws** `InstagramException` — if the upload or send API call fails; I/O errors are wrapped with reason `IO`.
+
+```java sendImage
+try (InputStream img = new FileInputStream("photo.jpg")) {
+    thread.sendImage(img, "Check this out!");
+}
+```
+
+---
+
+#### `getMessages()`
+
+Returns a paginator for iterating over the thread's messages in reverse-chronological order (newest first), 20 messages per page.
+
+**Returns** `MessagePaginator` — an `Iterator<List<Message>>`.
+
+```java getMessages
+MessagePaginator paginator = thread.getMessages();
+while (paginator.hasNext()) {
+    for (Message msg : paginator.next()) {
+        String prefix = msg.isSent ? "You" : thread.recipient;
+        System.out.println(prefix + ": " + msg.text);
+    }
+}
+```
+
+---
+
+#### `delete()`
+
+Deletes the entire thread.
+
+**Returns** `void`
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java delete
+thread.delete();
+```
+
+---
+
+#### `markSeen()`
+
+Marks the thread as read up to the `lastItemId` loaded on construction. Has no effect if `lastItemId` is `null`.
+
+**Returns** `void`
+
+**Throws** `InstagramException` — if the API returns an error.
+
+```java markSeen
+thread.markSeen();
+```
+
+---
+
+## Message
+
+`Message` is the data model for a single item in a thread. Its fields are set based on the `item_type` field in the API response.
+
+### Public fields
+
+<ResponseField name="text" type="String">
+  The text content of a text-type message. `null` for non-text messages.
+</ResponseField>
+
+<ResponseField name="mediaURL" type="String">
+  Direct URL of the media for `IMAGE` or `VIDEO` type messages. `null` for other types.
+</ResponseField>
+
+<ResponseField name="postURL" type="String">
+  Thumbnail URL of a shared post for `POST` type messages. `null` for other types.
+</ResponseField>
+
+<ResponseField name="type" type="Message.TYPE">
+  The message type. One of `TEXT`, `IMAGE`, `VIDEO`, `POST`, or `UNDEFINED`.
+</ResponseField>
+
+<ResponseField name="isReply" type="boolean">
+  `true` if this message is a reply to another message.
+</ResponseField>
+
+<ResponseField name="isSent" type="boolean">
+  `true` if the message was sent by the authenticated viewer.
+</ResponseField>
+
+<ResponseField name="replyOf" type="Message">
+  The original `Message` this item is a reply to. `null` if `isReply` is `false`.
+</ResponseField>
+
+<Note>
+  The `Message.id` field is private. To identify messages, use the `Thread.lastItemId` field or iterate through the thread's `messages` list.
+</Note>
+
+### Message.TYPE enum
+
+| Constant    | Description                                           |
+|-------------|-------------------------------------------------------|
+| `TEXT`      | A plain-text message.                                 |
+| `IMAGE`     | A still image sent directly in the thread.            |
+| `VIDEO`     | A video sent directly in the thread.                  |
+| `POST`      | A shared Instagram post (`media_share` item type).    |
+| `UNDEFINED` | Any other message type not explicitly handled.        |
+
+---
+
+## Full usage example
+
+```java full example
+Instagram4j ig = new Instagram4j("your_username", "your_password");
+
+// Load inbox
+Inbox inbox = ig.getDirectInbox(20, 10);
+System.out.println("Threads: " + inbox.totalThreads);
+
+// Interact with the first thread
+Thread thread = inbox.threads.get(0);
+System.out.println("Conversation with: " + thread.recipient);
+
+// Mark as seen
+thread.markSeen();
+
+// Send a reply
+thread.sendMessage("Thanks for reaching out!");
+
+// Read full message history
+MessagePaginator paginator = thread.getMessages();
+while (paginator.hasNext()) {
+    for (Message msg : paginator.next()) {
+        if (msg.type == Message.TYPE.TEXT) {
+            System.out.println((msg.isSent ? "You" : thread.recipient) + ": " + msg.text);
+        } else if (msg.type == Message.TYPE.IMAGE) {
+            System.out.println("[Image] " + msg.mediaURL);
+        }
+    }
+}
+```

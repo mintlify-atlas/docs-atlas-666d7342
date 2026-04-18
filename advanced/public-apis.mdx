@@ -1,0 +1,62 @@
+---
+title: "Access Instagram data without logging in"
+description: "Use JxInsta's PublicAPIs class to fetch post metadata, profile information, and hashtag results from Instagram without creating an authenticated session."
+---
+
+The `PublicAPIs` class in the web module provides static methods that call Instagram's public endpoints. No login or session is required — you can use these methods to collect data without creating or managing an authenticated `Instagram4j` instance.
+
+## Fetching post info
+
+Pass a full Instagram post URL to `getPostInfo()`. It returns a `PostData` object containing media metadata such as the caption, media type, and owner details.
+
+```java
+PostData post = PublicAPIs.getPostInfo("https://www.instagram.com/p/CODE/");
+System.out.println(post.caption);
+```
+
+<Note>
+`PostData` returned by public APIs is read-only. You cannot use it to perform actions such as liking or commenting — those require an authenticated session.
+</Note>
+
+## Fetching profile info
+
+Pass a username to `getProfileInfo()` to retrieve basic account information as a `ProfileData` object.
+
+```java
+ProfileData profile = PublicAPIs.getProfileInfo("username");
+System.out.println(profile.biography);
+```
+
+<Warning>
+`getProfileInfo()` has strict rate limits and may fail or return errors under frequent use. Add delays between calls and avoid polling this method in a tight loop.
+</Warning>
+
+## Fetching user posts by numeric ID
+
+Use `getPosts()` to retrieve a page of posts for a given user. The user is identified by their numeric ID (`pk`), not their username. Pass `null` as the cursor to start from the first page.
+
+```java
+List<PostData> posts = PublicAPIs.getPosts("12345678", 12, null); // null = first page
+```
+
+To paginate, pass the cursor from the previous response as the third argument on subsequent calls.
+
+## Hashtag search
+
+`hashtagSearch()` returns a `HashtagPaginator`, which implements `Iterator<List<HashtagPost>>`. Call `hasNext()` before each call to `next()` to avoid a `NoSuchElementException`.
+
+```java
+HashtagPaginator paginator = PublicAPIs.hashtagSearch("photography", null);
+while (paginator.hasNext()) {
+    List<HashtagPost> page = paginator.next();
+    for (HashtagPost post : page) {
+        System.out.println(post.username() + ": " + post.caption());
+    }
+}
+```
+
+The paginator internally tracks the pagination cursor and updates `hasNext()` based on whether Instagram returns a next page.
+
+<Tip>
+Use public APIs for read-only data collection workflows — scraping post metadata, browsing hashtags, or auditing profiles — where you don't need to interact with content (liking, following, commenting, etc.).
+</Tip>
